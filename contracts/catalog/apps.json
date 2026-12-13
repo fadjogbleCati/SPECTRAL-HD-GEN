@@ -1,0 +1,339 @@
+{
+  "version": 1,
+  "source": "BACKLOG.md B-001; framework v2.0 Appendix F index; plan v0.2 section 4.1",
+  "note": "Evidence levels of planned apps are provisional and are confirmed in each app's specification. Experiment IDs that are null are still to be assigned (owner decision).",
+  "apps": [
+    {
+      "id": "APP-001",
+      "slug": "app-001-julia151",
+      "title": "Julia-151 · 4D hyperspatial model",
+      "domain": "Geometry",
+      "figures": [
+        "F04",
+        "F29",
+        "F30",
+        "F31"
+      ],
+      "experimentId": "EXP-GEO-001",
+      "frameworkRef": "App. A, Case 01",
+      "evidenceLevel": "E3",
+      "evidenceProvisional": false,
+      "status": "available",
+      "stage": "A1",
+      "route": "/apps/app-001-julia151"
+    },
+    {
+      "id": "APP-002",
+      "slug": "app-002-triple-julia",
+      "title": "Triple Julia Set · 4D",
+      "domain": "Geometry",
+      "figures": [
+        "F05"
+      ],
+      "experimentId": "EXP-GEO-002",
+      "frameworkRef": "App. A, Case 02",
+      "evidenceLevel": "E3",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A1",
+      "route": "/apps/app-002-triple-julia"
+    },
+    {
+      "id": "APP-003",
+      "slug": "app-003-toroidal-vortex",
+      "title": "Twisted toroidal vortex",
+      "domain": "Geometry",
+      "figures": [
+        "F06"
+      ],
+      "experimentId": "EXP-GEO-003",
+      "frameworkRef": "App. A, Case 03",
+      "evidenceLevel": "E3",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A1",
+      "route": "/apps/app-003-toroidal-vortex"
+    },
+    {
+      "id": "APP-004",
+      "slug": "app-004-tesseract",
+      "title": "Tesseract · 4D hypercube",
+      "domain": "Mathematics",
+      "figures": [
+        "F07"
+      ],
+      "experimentId": "EXP-GEO-004",
+      "frameworkRef": "App. A, Case 04",
+      "evidenceLevel": "E1",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A1",
+      "route": "/apps/app-004-tesseract"
+    },
+    {
+      "id": "APP-005",
+      "slug": "app-005-hopf-fibration",
+      "title": "Hopf fibration",
+      "domain": "Topology",
+      "figures": [
+        "F08"
+      ],
+      "experimentId": "EXP-GEO-005",
+      "frameworkRef": "App. A, Case 05",
+      "evidenceLevel": "E1",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A1",
+      "route": "/apps/app-005-hopf-fibration"
+    },
+    {
+      "id": "APP-006",
+      "slug": "app-006-scalar-field",
+      "title": "Multidimensional scalar field",
+      "domain": "Physics",
+      "figures": [
+        "F06"
+      ],
+      "experimentId": "EXP-GEO-003",
+      "frameworkRef": "App. A, Case 06 (field interpretation)",
+      "evidenceLevel": "E3",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A1",
+      "route": "/apps/app-006-scalar-field"
+    },
+    {
+      "id": "APP-007",
+      "slug": "app-007-crabwood",
+      "title": "Crabwood face reconstruction",
+      "domain": "Information science",
+      "figures": [
+        "F09"
+      ],
+      "experimentId": "EXP-INF-007",
+      "frameworkRef": "App. A, Case 07",
+      "evidenceLevel": "E3",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A1",
+      "route": "/apps/app-007-crabwood"
+    },
+    {
+      "id": "APP-008",
+      "slug": "app-008-spiral-encoding",
+      "title": "Spiral binary information encoding",
+      "domain": "Information science",
+      "figures": [
+        "F09"
+      ],
+      "experimentId": "EXP-INF-007",
+      "frameworkRef": "App. A, Case 07 (spiral encoder)",
+      "evidenceLevel": "E3",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A1",
+      "route": "/apps/app-008-spiral-encoding"
+    },
+    {
+      "id": "APP-009",
+      "slug": "app-009-24-cell",
+      "title": "24-cell hyperspatial projection",
+      "domain": "Mathematics",
+      "figures": [
+        "F10"
+      ],
+      "experimentId": "EXP-GEO-008",
+      "frameworkRef": "App. A, Case 08",
+      "evidenceLevel": "E1",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A1",
+      "route": "/apps/app-009-24-cell"
+    },
+    {
+      "id": "APP-010",
+      "slug": "app-010-milk-hill",
+      "title": "Milk Hill · 409-circle model",
+      "domain": "Geometry",
+      "figures": [
+        "F11"
+      ],
+      "experimentId": "EXP-GEO-009",
+      "frameworkRef": "App. A, Case 09",
+      "evidenceLevel": "E3",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A1",
+      "route": "/apps/app-010-milk-hill"
+    },
+    {
+      "id": "APP-011",
+      "slug": "app-011-quasilattice-5d",
+      "title": "Five-dimensional quasiperiodic lattice",
+      "domain": "Materials science",
+      "figures": [
+        "F12"
+      ],
+      "experimentId": "EXP-GEO-010",
+      "frameworkRef": "App. A, Case 10",
+      "evidenceLevel": "E2",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A1",
+      "route": "/apps/app-011-quasilattice-5d"
+    },
+    {
+      "id": "APP-012",
+      "slug": "app-012-torus-knot",
+      "title": "Torus knot and interwoven topology",
+      "domain": "Topology",
+      "figures": [
+        "F13"
+      ],
+      "experimentId": "EXP-GEO-011",
+      "frameworkRef": "App. A, Case 11",
+      "evidenceLevel": "E1",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A1",
+      "route": "/apps/app-012-torus-knot"
+    },
+    {
+      "id": "APP-013",
+      "slug": "app-013-toroidal-em-field",
+      "title": "Toroidal electromagnetic field geometry",
+      "domain": "Energy",
+      "figures": [],
+      "experimentId": null,
+      "frameworkRef": "To assign",
+      "evidenceLevel": "E2",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A3",
+      "route": "/apps/app-013-toroidal-em-field"
+    },
+    {
+      "id": "APP-014",
+      "slug": "app-014-ev-energy",
+      "title": "Electric vehicle energy consumption",
+      "domain": "Transportation",
+      "figures": [],
+      "experimentId": null,
+      "frameworkRef": "To assign",
+      "evidenceLevel": "E1",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A3",
+      "route": "/apps/app-014-ev-energy"
+    },
+    {
+      "id": "APP-015",
+      "slug": "app-015-electric-propulsion",
+      "title": "Electric propulsion",
+      "domain": "Aerospace",
+      "figures": [],
+      "experimentId": null,
+      "frameworkRef": "To assign",
+      "evidenceLevel": "E1",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A3",
+      "route": "/apps/app-015-electric-propulsion"
+    },
+    {
+      "id": "APP-016",
+      "slug": "app-016-time-dilation",
+      "title": "Relativistic time dilation",
+      "domain": "Fundamental physics",
+      "figures": [
+        "F20"
+      ],
+      "experimentId": "EXP-PHY-003",
+      "frameworkRef": "App. B",
+      "evidenceLevel": "E1",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A3",
+      "route": "/apps/app-016-time-dilation"
+    },
+    {
+      "id": "APP-017",
+      "slug": "app-017-tpms-scaffold",
+      "title": "TPMS scaffold architecture",
+      "domain": "Medicine and materials",
+      "figures": [
+        "F14"
+      ],
+      "experimentId": "EXP-AM-001",
+      "frameworkRef": "Sec. 04",
+      "evidenceLevel": "E2",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A2",
+      "route": "/apps/app-017-tpms-scaffold"
+    },
+    {
+      "id": "APP-018",
+      "slug": "app-018-vascular-branching",
+      "title": "Vascular branching and perfusion",
+      "domain": "Biomedical engineering",
+      "figures": [
+        "F15"
+      ],
+      "experimentId": "EXP-MED-002",
+      "frameworkRef": "Sec. 05",
+      "evidenceLevel": "E2",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A2",
+      "route": "/apps/app-018-vascular-branching"
+    },
+    {
+      "id": "APP-019",
+      "slug": "app-019-multidimensional-am",
+      "title": "Multidimensional additive manufacturing",
+      "domain": "Manufacturing",
+      "figures": [
+        "F16",
+        "F21"
+      ],
+      "experimentId": "EXP-AM-003",
+      "frameworkRef": "Sec. 09",
+      "evidenceLevel": "E3",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A2",
+      "route": "/apps/app-019-multidimensional-am"
+    },
+    {
+      "id": "APP-020",
+      "slug": "app-020-research-prioritization",
+      "title": "Research prioritization simulator",
+      "domain": "Research management",
+      "figures": [
+        "F19"
+      ],
+      "experimentId": null,
+      "frameworkRef": "Sec. 24",
+      "evidenceLevel": "E1",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A2",
+      "route": "/apps/app-020-research-prioritization"
+    },
+    {
+      "id": "APP-021",
+      "slug": "app-021-generative-material",
+      "title": "Generative material architecture",
+      "domain": "Materials intelligence",
+      "figures": [],
+      "experimentId": null,
+      "frameworkRef": "Sec. 09 hidden-coordinate generators",
+      "evidenceLevel": "E3",
+      "evidenceProvisional": true,
+      "status": "planned",
+      "stage": "A2",
+      "route": "/apps/app-021-generative-material"
+    }
+  ]
+}
