@@ -50,6 +50,9 @@ describe("framing above a lowered field", () => {
     expect(framing(0)).toMatchObject({ targetZ: 0, distance: CAMERA_DISTANCE });
     expect(framing(-3.5).distance).toBeGreaterThan(CAMERA_DISTANCE);
     expect(framing(-3.5).targetZ).toBeLessThan(0);
+    // Object below the field: aim between them, upwards.
+    expect(framing(3.5).targetZ).toBeGreaterThan(0);
+    expect(framing(3.5).distance).toBeCloseTo(framing(-3.5).distance, 10);
   });
 
   it("orbits around the target, not the origin", () => {

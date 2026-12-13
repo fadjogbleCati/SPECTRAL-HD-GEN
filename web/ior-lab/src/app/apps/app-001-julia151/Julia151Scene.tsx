@@ -25,6 +25,8 @@ export interface SceneProps {
   groundZ: number;
   /** Draw the object's projection onto the field (the ground formation P_xy). */
   footprint: boolean;
+  /** Hovering: a wide field to move about on; in the plane: the original small grid. */
+  wideField: boolean;
   /** Point on the field the observer looks at (model x, y); moved by panning. */
   panX: number;
   panY: number;
@@ -171,7 +173,7 @@ function OrthoCamera({ span }: { span: number }) {
 }
 
 export default function Julia151Scene(props: SceneProps) {
-  const { result, mode, colour, elevation, azimuth, camera, grid, dropLines, groundZ, footprint, panX, panY, onView } = props;
+  const { result, mode, colour, elevation, azimuth, camera, grid, dropLines, groundZ, footprint, wideField, panX, panY, onView } = props;
   const cols = useMemo(() => colours(result, colour), [result, colour]);
   const lines = useMemo(() => sequenceLines(result), [result]);
   const drops = useMemo(() => dropLinePositions(result, groundZ), [result, groundZ]);
@@ -213,7 +215,7 @@ export default function Julia151Scene(props: SceneProps) {
       <directionalLight position={[3, 6, 4]} intensity={1.7} />
       {grid ? (
         // In the plane: the original 2.8-wide grid; hovering: a wider field to move about on.
-        groundZ === 0 ? <gridHelper args={[2.8, 14, "#2c3d63", "#1b2740"]} /> : <gridHelper args={[12, 60, "#2c3d63", "#1b2740"]} position={[0, groundZ, 0]} />
+        !wideField ? <gridHelper args={[2.8, 14, "#2c3d63", "#1b2740"]} /> : <gridHelper args={[12, 60, "#2c3d63", "#1b2740"]} position={[0, groundZ, 0]} />
       ) : null}
       {mode === "shadow" ? (
         <GroundShadows result={result} groundZ={groundZ} color="#5b6f9b" opacity={0.45} />

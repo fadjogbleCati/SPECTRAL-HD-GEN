@@ -44,7 +44,7 @@ const DEFAULTS = {
   grid: true,
   drop: false,
   field: "plane",
-  hover: 0.4,
+  height: 1.8,
   footprint: true,
   panX: 0,
   panY: 0,
@@ -193,15 +193,14 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
     [app, p, m],
   );
 
-  // In the plane: the field is z = 0, through the object (the original view). Above: the field sits below the lowest point the object can reach while it rotates (|p4| is unchanged by 4D
+  // In the plane: the field is z = 0, through the object (the original view). Hovering: the object centre is at
+  // height h above the field, so the field is z = −h; h can go to 0 and below, taking the object through the field.
+  // The field does not depend on the rotation, so it stays still during the XW animation.
   // rotation), plus the chosen gap, so it stays still during the XW animation.
   const groundZ = useMemo(() => {
     if (p.field === "plane") return 0;
-    let r4 = 0;
-    for (const q of result.points4) r4 = Math.max(r4, Math.hypot(q[0], q[1], q[2], q[3]));
-    const reach = p.projection === "perspective" && p.distance > r4 * 1.05 ? (r4 * p.distance) / (p.distance - r4) : r4;
-    return -(reach + Math.max(...result.radii3) + p.hover);
-  }, [result, p.field, p.projection, p.distance, p.hover]);
+    return -p.height;
+  }, [p.field, p.height]);
 
   const viewName = p.viewingAngle >= 89.5 ? "Top view (2D)" : p.viewingAngle <= 0.5 ? "Side view" : `Spatial view (3D) · ${p.viewingAngle.toFixed(0)}°`;
   const modeName = { solid: "Solid", wireframe: "Wireframe", shadow: "Shadow" }[p.mode as RenderMode];
@@ -222,6 +221,7 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
           dropLines={p.drop}
           groundZ={groundZ}
           footprint={p.field === "above" && p.footprint}
+          wideField={p.field === "above"}
           panX={p.panX}
           panY={p.panY}
           onView={(e, a, x, y) => patch({ viewingAngle: e, azimuth: a, panX: x, panY: y })}
@@ -281,7 +281,7 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
           testId="field-position"
         />
         {p.field === "above" ? (
-        <Slider label="Height above the field" value={p.hover} min={0} max={2} step={0.05} onChange={(v) => set("hover", v)} hint="Gap between the field and the lowest point the object reaches as it rotates" testId="hover" />
+        <Slider label="Height above the field" value={p.height} min={-3} max={4} step={0.05} onChange={(v) => set("height", v)} hint="Height of the object centre above the field: 0 = field through the centre, below 0 = under the field" testId="hover" />
         ) : null}
         {/* Only when hovering and not in Shadow mode, which always draws the shadows: elsewhere it would change nothing. */}
         {p.field === "above" && p.mode !== "shadow" ? (
