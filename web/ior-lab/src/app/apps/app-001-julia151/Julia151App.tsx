@@ -283,13 +283,16 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
         {p.field === "above" ? (
         <Slider label="Height above the field" value={p.hover} min={0} max={2} step={0.05} onChange={(v) => set("hover", v)} hint="Gap between the field and the lowest point the object reaches as it rotates" testId="hover" />
         ) : null}
-        {p.field === "above" ? (
-          <Toggle label="Projection on the field (footprint)" checked={p.footprint} onChange={(v) => set("footprint", v)} />
+        {/* Only when hovering and not in Shadow mode, which always draws the shadows: elsewhere it would change nothing. */}
+        {p.field === "above" && p.mode !== "shadow" ? (
+          <Toggle label="Footprint on the field below the object" checked={p.footprint} onChange={(v) => set("footprint", v)} />
         ) : null}
-        <Presets
-          label="Observer position"
-          presets={[{ id: "centre", label: "Centre on the object", title: "Look at the object again", onSelect: () => patch({ panX: 0, panY: 0 }), active: p.panX === 0 && p.panY === 0 }]}
-        />
+        {p.panX !== 0 || p.panY !== 0 ? (
+          <Presets
+            label="Observer position"
+            presets={[{ id: "centre", label: "Centre on the object", title: "Look at the object again", onSelect: () => patch({ panX: 0, panY: 0 }), active: false }]}
+          />
+        ) : null}
         <p className="iorl-hint">Drag to orbit · right-drag or Shift+drag to move across the field · wheel to zoom</p>
         <Segmented<GroundMode>
           label="Ground formation (what a 3D observer sees)"
