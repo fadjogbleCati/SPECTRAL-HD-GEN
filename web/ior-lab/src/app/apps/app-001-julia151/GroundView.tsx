@@ -1,50 +1,139 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Julia151Result } from "@ior/hdgen-kernel";
+import { clipInFront, observerCamera, screenHalfExtent, toCamera, toScreen, type CameraKind } from "./camera";
+
+type V3 = [number, number, number];
 
 /**
- * What a 3D observer finds on the field: the 4D object, after its rotations, projected onto the ground plane
- * P_xy(R·H), drawn as a crop formation seen from above. Each element leaves a flattened disc of its radius.
- * Exact projection of the model; not a photograph or survey of the real formation.
+ * What a 3D observer sees on the field: the rotated 4D object projected onto the ground plane (P_xy, one flattened
+ * disc per element), looked at through the same camera as the 3D view — same viewing angle, azimuth and lens.
+ * At 90° it is the aerial photograph; at low angles the formation is foreshortened towards the horizon.
+ * Exact projection of the model, not a photograph or survey of the real formation.
  */
-export function GroundView({ result, xw }: { result: Julia151Result; xw: number }) {
-  let need = 1.3;
-  result.points3.forEach((p, i) => (need = Math.max(need, Math.abs(p[0]) + result.radii3[i], Math.abs(p[1]) + result.radii3[i])));
-  const e = +(need * 1.06).toFixed(3);
-  const tram = [-0.62, -0.56, 0.48, 0.54].map((x) => x * e);
+export function GroundView({
+  result,
+  xw,
+  elevation,
+  azimuth,
+  camera,
+}: {
+  result: Julia151Result;
+  xw: number;
+  elevation: number;
+  azimuth: number;
+  camera: CameraKind;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<[number, number]>([800, 600]);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setSize([entry.contentRect.width, entry.contentRect.height]));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const scene = useMemo(() => {
+    const cam = observerCamera(elevation, azimuth, camera);
+    const [hw, hh] = screenHalfExtent(camera, size[0], size[1]);
+    const S = (p: V3) => {
+      const s = toScreen(cam, p);
+      return s ? ([s[0], -s[1]] as [number, number]) : null; // SVG y points down
+    };
+    const poly = (pts: V3[]) =>
+      clipInFront(cam, pts)
+        .map(S)
+        .filter((q): q is [number, number] => q !== null)
+        .map((q) => `${q[0].toFixed(5)},${q[1].toFixed(5)}`)
+        .join(" ");
+
+    const F = 40;
+    const field = poly([
+      [-F, -F, 0],
+      [F, -F, 0],
+      [F, F, 0],
+      [-F, F, 0],
+    ]);
+
+    // Crop rows and tramlines, drawn as thin ground strips so they converge with distance.
+    const rows: string[] = [];
+    const strip = (x: number, w: number) => poly([[x - w, -F, 0], [x + w, -F, 0], [x + w, F, 0], [x - w, F, 0]]);
+    for (let x = -12; x <= 12; x += 0.3) rows.push(strip(+x.toFixed(2), 0.035));
+    const trams = [-0.62, -0.56, 0.48, 0.54].map((x) => strip(x * 1.4, 0.03));
+
+    // Each element leaves a flattened disc; its outline is projected from four points on the ground.
+    const r = cam.right;
+    const back: V3 = [-r[1], r[0], 0]; // horizontal, pointing away from the observer
+    const discs = result.points3
+      .map((p, i) => {
+        const c: V3 = [p[0], p[1], 0];
+        const rad = result.radii3[i];
+        const a = S([c[0] - r[0] * rad, c[1] - r[1] * rad, 0]);
+        const b = S([c[0] + r[0] * rad, c[1] + r[1] * rad, 0]);
+        const n = S([c[0] - back[0] * rad, c[1] - back[1] * rad, 0]);
+        const f = S([c[0] + back[0] * rad, c[1] + back[1] * rad, 0]);
+        if (!a || !b || !n || !f) return null;
+        return {
+          depth: toCamera(cam, c)[2],
+          cx: (n[0] + f[0]) / 2,
+          cy: (n[1] + f[1]) / 2,
+          rx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2,
+          ry: Math.hypot(n[0] - f[0], n[1] - f[1]) / 2,
+        };
+      })
+      .filter((d): d is NonNullable<typeof d> => d !== null)
+      .sort((p, q) => q.depth - p.depth);
+
+    return { hw, hh, field, rows, trams, discs, elevation: cam.elevation };
+  }, [result, elevation, azimuth, camera, size]);
+
+  const { hw, hh } = scene;
+  const edge = Math.max(hw, hh) * 0.004;
+  const view = scene.elevation >= 89.5 ? "aerial view" : `viewing angle ${elevation.toFixed(0)}°, azimuth ${azimuth.toFixed(0)}°`;
+
   return (
-    <>
-    <svg
-      className="ground-svg"
-      viewBox={`${-e} ${-e} ${2 * e} ${2 * e}`}
-      preserveAspectRatio="xMidYMid meet"
-      role="img"
-      aria-label="Ground formation: the projection of the 4D object onto the field, as seen from above"
-      data-testid="ground-view"
-    >
-      <defs>
-        <pattern id="crop-field" width="0.03" height="0.03" patternUnits="userSpaceOnUse" patternTransform="rotate(8)">
-          <rect width="0.03" height="0.03" fill="#8a7a3c" />
-          <line x1="0.008" y1="0" x2="0.008" y2="0.03" stroke="#7b6c33" strokeWidth="0.008" />
-          <line x1="0.022" y1="0" x2="0.022" y2="0.03" stroke="#97884a" strokeWidth="0.004" />
-        </pattern>
-      </defs>
-      <rect x={-e * 2} y={-e * 2} width={e * 4} height={e * 4} fill="url(#crop-field)" />
-      {tram.map((x, k) => (
-        <line key={k} x1={x} y1={-e * 2} x2={x + 0.25 * e} y2={e * 2} stroke="#6f6230" strokeWidth={0.012} opacity={0.7} />
-      ))}
-      {/* Outline pass under the fill pass: overlapping discs merge into one flattened area, as on a field. */}
-      <g transform="scale(1,-1)">
-        {result.points3.map((p, i) => (
-          <circle key={`o${i}`} cx={p[0]} cy={p[1]} r={result.radii3[i] + 0.006} fill="#a8924f" />
-        ))}
-        {result.points3.map((p, i) => (
-          <circle key={i} cx={p[0]} cy={p[1]} r={result.radii3[i]} fill="#e8d69c" />
-        ))}
-      </g>
-    </svg>
-    <div className="iorl-overlay ground-caption" style={{ left: 12, top: 10 }}>
-      <strong>Ground formation</strong> · what a 3D observer sees on the field
-      <br />P<sub>xy</sub> of the rotated 4D object{xw !== 0 ? ` · XW ${xw.toFixed(0)}°` : ""}
+    <div ref={box} style={{ position: "absolute", inset: 0 }}>
+      <svg
+        className="ground-svg"
+        viewBox={`${-hw} ${-hh} ${2 * hw} ${2 * hh}`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`Ground formation seen by a 3D observer, ${view}`}
+        data-testid="ground-view"
+      >
+        <defs>
+          <linearGradient id="ground-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#6f93bd" />
+            <stop offset="1" stopColor="#d9e3ea" />
+          </linearGradient>
+        </defs>
+        <rect x={-hw} y={-hh} width={2 * hw} height={2 * hh} fill="url(#ground-sky)" />
+        {scene.field ? <polygon points={scene.field} fill="#8a7a3c" /> : null}
+        <g fill="#7b6c33">
+          {scene.rows.map((pts, k) => (pts ? <polygon key={k} points={pts} /> : null))}
+        </g>
+        <g fill="#6a5c2b" opacity={0.8}>
+          {scene.trams.map((pts, k) => (pts ? <polygon key={k} points={pts} /> : null))}
+        </g>
+        {/* Outline pass under the fill pass: overlapping discs merge into one flattened area, as on a field. */}
+        <g fill="#a8924f">
+          {scene.discs.map((d, k) => (
+            <ellipse key={k} cx={d.cx} cy={d.cy} rx={d.rx + edge} ry={d.ry + edge * (d.ry / Math.max(d.rx, 1e-9))} />
+          ))}
+        </g>
+        <g fill="#e8d69c">
+          {scene.discs.map((d, k) => (
+            <ellipse key={k} cx={d.cx} cy={d.cy} rx={d.rx} ry={d.ry} />
+          ))}
+        </g>
+      </svg>
+      <div className="iorl-overlay ground-caption" style={{ left: 12, top: 10 }}>
+        <strong>Ground formation</strong> · what a 3D observer sees on the field
+        <br />
+        P<sub>xy</sub> of the rotated 4D object · {view}
+        {xw !== 0 ? ` · XW ${xw.toFixed(0)}°` : ""}
+      </div>
     </div>
-    </>
   );
 }

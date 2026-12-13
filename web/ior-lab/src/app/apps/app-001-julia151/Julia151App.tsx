@@ -229,7 +229,7 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
         </div>
         {p.ground !== "off" ? (
           <div className={`iorl-pane iorl-pane-fixed${p.ground === "inset" ? " is-inset" : ""}`}>
-            <GroundView result={result} xw={p.xw} />
+            <GroundView result={result} xw={p.xw} elevation={p.viewingAngle} azimuth={p.azimuth} camera={p.camera as CameraMode} />
           </div>
         ) : null}
       </div>
@@ -353,7 +353,9 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
         <h3>Ground formation view</h3>
         <p>
           A being that lives in three dimensions cannot see w. What it finds on the field is the projection of the object onto the ground
-          plane: one flattened disc per element, P<sub>xy</sub>. The ground view draws that projection as a crop formation seen from above.
+          plane: one flattened disc per element, P<sub>xy</sub>. The ground view draws that projection as a crop formation, seen through the
+          same camera as the 3D view: the viewing angle and azimuth move the observer, from standing at the edge of the field (low angle)
+          to the aerial photograph (90°).
           Turn the XW rotation and the formation on the field changes, although nothing visible to the 3D observer explains why.
         </p>
       </section>

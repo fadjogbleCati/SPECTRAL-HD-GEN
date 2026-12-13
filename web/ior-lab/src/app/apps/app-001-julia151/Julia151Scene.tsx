@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { Julia151Result } from "@ior/hdgen-kernel";
+import { CAMERA_DISTANCE, CAMERA_FOV_DEG, MAX_ELEVATION, ORTHO_SPAN } from "./camera";
 
 export type RenderMode = "solid" | "wireframe" | "shadow";
 export type ColourMode = "sequence" | "hidden";
@@ -28,7 +29,7 @@ const VIOLET = new THREE.Color("#9b87f5");
 const COOL = new THREE.Color("#3d7bf0");
 const NEUTRAL = new THREE.Color("#dfe6f2");
 const WARM = new THREE.Color("#e0a526");
-const DISTANCE = 4.6;
+const DISTANCE = CAMERA_DISTANCE;
 
 /** Model coordinates (x, y, z) with z up → three.js (x, z, −y) with y up. */
 const toThree = (p: readonly number[], v: THREE.Vector3) => v.set(p[0], p[2], -p[1]);
@@ -133,7 +134,7 @@ function CameraRig({ elevation, azimuth }: { elevation: number; azimuth: number 
   const controls = useThree((s) => s.controls) as OrbitControlsImpl | null;
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
-    const e = THREE.MathUtils.degToRad(Math.min(89.999, Math.max(0, elevation)));
+    const e = THREE.MathUtils.degToRad(Math.min(MAX_ELEVATION, Math.max(0, elevation)));
     const a = THREE.MathUtils.degToRad(azimuth);
     const d = camera instanceof THREE.OrthographicCamera ? 10 : DISTANCE;
     camera.position.set(d * Math.cos(e) * Math.sin(a), d * Math.sin(e), d * Math.cos(e) * Math.cos(a));
@@ -149,7 +150,7 @@ function CameraRig({ elevation, azimuth }: { elevation: number; azimuth: number 
 
 function OrthoCamera() {
   const size = useThree((s) => s.size);
-  return <OrthographicCamera makeDefault zoom={Math.min(size.width, size.height) / 2.9} near={0.01} far={100} position={[0, 10, 0]} />;
+  return <OrthographicCamera makeDefault zoom={Math.min(size.width, size.height) / ORTHO_SPAN} near={0.01} far={100} position={[0, 10, 0]} />;
 }
 
 export default function Julia151Scene(props: SceneProps) {
@@ -167,7 +168,7 @@ export default function Julia151Scene(props: SceneProps) {
       aria-label="Julia-151 three-dimensional view"
     >
       <color attach="background" args={["#0a1122"]} />
-      {camera === "orthographic" ? <OrthoCamera key="o" /> : <PerspectiveCamera key="p" makeDefault fov={36} near={0.01} far={100} position={[0, DISTANCE, 0]} />}
+      {camera === "orthographic" ? <OrthoCamera key="o" /> : <PerspectiveCamera key="p" makeDefault fov={CAMERA_FOV_DEG} near={0.01} far={100} position={[0, DISTANCE, 0]} />}
       <OrbitControls
         key={camera}
         makeDefault
