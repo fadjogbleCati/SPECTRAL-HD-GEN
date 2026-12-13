@@ -326,13 +326,13 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
           result measures by how much. The presets reproduce figure F31.
         </p>
       </section>
-      <MathPanel formulas={FORMULAS} />
       <CaveatPanel level={app.evidenceLevel} caveats={CAVEATS}>
         <p className="iorl-hint">
           Even a mathematically exact reconstruction would establish geometric compatibility, not evidence of a higher-dimensional
           physical origin.
         </p>
       </CaveatPanel>
+      <MathPanel formulas={FORMULAS} />
     </AppShell>
   );
 }
