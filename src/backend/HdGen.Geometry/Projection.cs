@@ -1,8 +1,14 @@
+using System.Text.Json.Serialization;
+
 namespace HdGen.Geometry;
 
+/// <summary>R⁴ → R³ projection. Serialized as "orthographic" or "perspective", as in the TypeScript kernel.</summary>
 public enum ProjectionMode
 {
+    [JsonStringEnumMemberName("orthographic")]
     Orthographic,
+
+    [JsonStringEnumMemberName("perspective")]
     Perspective,
 }
 
