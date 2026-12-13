@@ -56,11 +56,17 @@ export function GroundView({
       [-F, F, 0],
     ]);
 
-    // Crop rows and tramlines, drawn as thin ground strips so they converge with distance.
-    const rows: string[] = [];
-    const strip = (x: number, w: number) => poly([[x - w, -F, 0], [x + w, -F, 0], [x + w, F, 0], [x - w, F, 0]]);
-    for (let x = -12; x <= 12; x += 0.3) rows.push(strip(+x.toFixed(2), 0.035));
-    const trams = [-0.62, -0.56, 0.48, 0.54].map((x) => strip(x * 1.4, 0.03));
+    // Crop rows and tramlines: ground lines clipped to the part in front of the observer and drawn with a fixed
+    // on-screen stroke, so every row has the same thickness (thin filled strips rounded to uneven pixel widths).
+    const line = (x: number) => {
+      const seg = clipInFront(cam, [[x, -F, 0], [x, F, 0]]);
+      const ends = seg.slice(0, 2).map(S);
+      if (ends.length < 2 || !ends[0] || !ends[1]) return null;
+      return { x1: ends[0][0], y1: ends[0][1], x2: ends[1][0], y2: ends[1][1] };
+    };
+    const rows = [];
+    for (let k = -40; k <= 40; k++) rows.push(line(k * 0.3));
+    const trams = [-0.62, -0.56, 0.48, 0.54].map((x) => line(x * 1.4));
 
     // Each element leaves a flattened disc; its outline is projected from four points on the ground.
     const r = cam.right;
@@ -110,11 +116,11 @@ export function GroundView({
         </defs>
         <rect x={-hw} y={-hh} width={2 * hw} height={2 * hh} fill="url(#ground-sky)" />
         {scene.field ? <polygon points={scene.field} fill="#8a7a3c" /> : null}
-        <g fill="#7b6c33">
-          {scene.rows.map((pts, k) => (pts ? <polygon key={k} points={pts} /> : null))}
+        <g stroke="#7b6c33" strokeWidth={1.5} vectorEffect="non-scaling-stroke">
+          {scene.rows.map((l, k) => (l ? <line key={k} {...l} vectorEffect="non-scaling-stroke" /> : null))}
         </g>
-        <g fill="#6a5c2b" opacity={0.8}>
-          {scene.trams.map((pts, k) => (pts ? <polygon key={k} points={pts} /> : null))}
+        <g stroke="#6a5c2b" strokeWidth={3} opacity={0.8}>
+          {scene.trams.map((l, k) => (l ? <line key={k} {...l} vectorEffect="non-scaling-stroke" /> : null))}
         </g>
         {/* Outline pass under the fill pass: overlapping discs merge into one flattened area, as on a field. */}
         <g fill="#a8924f">
