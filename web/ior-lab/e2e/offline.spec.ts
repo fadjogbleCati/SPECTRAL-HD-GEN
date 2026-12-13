@@ -33,9 +33,20 @@ const reachable = () =>
     () => false,
   );
 
-test.afterAll(() => {
-  server?.kill();
-});
+/**
+ * Stop the server at once. SIGTERM lets Next.js shut down gracefully, which on Linux keeps it answering while the
+ * browser holds keep-alive connections; SIGKILL ends it immediately, as on Windows.
+ */
+async function stopServer() {
+  const s = server;
+  server = null;
+  if (!s || s.exitCode !== null || s.signalCode !== null) return;
+  const exited = new Promise((r) => s.once("exit", r));
+  s.kill("SIGKILL");
+  await exited;
+}
+
+test.afterAll(stopServer);
 
 test("all apps work with the server stopped and the network off", async ({ browser }) => {
   server = spawn(process.execPath, [join(root, ".next", "standalone", "server.js")], {
@@ -54,8 +65,7 @@ test("all apps work with the server stopped and the network off", async ({ brows
   expect(cached).toBeGreaterThan(50);
 
   // Go offline for real: no server, no network.
-  server.kill();
-  server = null;
+  await stopServer();
   await waitFor(async () => !(await reachable()), 15_000, "the server to stop");
   await context.setOffline(true);
 
