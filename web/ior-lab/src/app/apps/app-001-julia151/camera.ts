@@ -10,6 +10,16 @@ export const ORTHO_SPAN = 2.9;
 export const MAX_ELEVATION = 89.999;
 
 export type CameraKind = "perspective" | "orthographic";
+
+/**
+ * Framing for an object centred at z = 0 above a field at groundZ: aim midway between them and step back as the
+ * gap grows, so the object and its footprint stay in view together.
+ */
+export function framing(groundZ: number): { targetZ: number; distance: number; orthoSpan: number } {
+  const below = Math.max(0, -groundZ - 1.3);
+  const scale = 1 + below / 2.2;
+  return { targetZ: groundZ / 2 + 0.65, distance: CAMERA_DISTANCE * scale, orthoSpan: ORTHO_SPAN * scale };
+}
 type V3 = [number, number, number];
 
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -30,14 +40,21 @@ export interface ObserverCamera {
   elevation: number;
 }
 
-export function observerCamera(elevationDeg: number, azimuthDeg: number, kind: CameraKind): ObserverCamera {
+export function observerCamera(
+  elevationDeg: number,
+  azimuthDeg: number,
+  kind: CameraKind,
+  target: V3 = [0, 0, 0],
+  distance = CAMERA_DISTANCE,
+): ObserverCamera {
   const elevation = Math.min(MAX_ELEVATION, Math.max(0, elevationDeg));
   const e = (elevation * Math.PI) / 180;
   const a = (azimuthDeg * Math.PI) / 180;
   // three.js position (sin a cos e, sin e, cos a cos e)·D with y up; model = (X, −Z, Y).
   const t: V3 = [Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a)];
-  const position: V3 = [CAMERA_DISTANCE * t[0], -CAMERA_DISTANCE * t[2], CAMERA_DISTANCE * t[1]];
-  const forward = norm([-position[0], -position[1], -position[2]]);
+  const offset: V3 = [distance * t[0], -distance * t[2], distance * t[1]];
+  const position: V3 = [target[0] + offset[0], target[1] + offset[1], target[2] + offset[2]];
+  const forward = norm([-offset[0], -offset[1], -offset[2]]);
   const right = norm(cross(forward, [0, 0, 1]));
   const up = cross(right, forward);
   return { kind, position, right, up, forward, elevation };
@@ -58,13 +75,13 @@ export function toScreen(cam: ObserverCamera, p: V3, near = 0.05): [number, numb
 }
 
 /** Half-width and half-height of the visible screen, matching the three.js cameras for a view of w × h pixels. */
-export function screenHalfExtent(kind: CameraKind, w: number, h: number): [number, number] {
+export function screenHalfExtent(kind: CameraKind, w: number, h: number, orthoSpan = ORTHO_SPAN): [number, number] {
   const aspect = w > 0 && h > 0 ? w / h : 1;
   if (kind === "perspective") {
     const hh = Math.tan(((CAMERA_FOV_DEG / 2) * Math.PI) / 180);
     return [hh * aspect, hh];
   }
-  const unitsPerPx = ORTHO_SPAN / Math.min(w || 1, h || 1);
+  const unitsPerPx = orthoSpan / Math.min(w || 1, h || 1);
   return [((w || 1) * unitsPerPx) / 2, ((h || 1) * unitsPerPx) / 2];
 }
 

@@ -41,3 +41,20 @@ describe("ground clipping", () => {
     expect(poly.every((p) => toScreen(cam, p) !== null)).toBe(true);
   });
 });
+
+describe("framing above a lowered field", () => {
+  it("keeps the base framing when the field touches the object, and steps back as it drops", async () => {
+    const { framing, CAMERA_DISTANCE } = await import("./camera");
+    expect(framing(-1.3).distance).toBeCloseTo(CAMERA_DISTANCE, 10);
+    expect(framing(-3.5).distance).toBeGreaterThan(CAMERA_DISTANCE);
+    expect(framing(-3.5).targetZ).toBeLessThan(0);
+  });
+
+  it("orbits around the target, not the origin", () => {
+    const cam = observerCamera(90, 0, "orthographic", [1, 2, 0]);
+    const [x, y] = toScreen(cam, [1, 2, -1])!;
+    // The camera stops at 89.999°, so a point 1 below the target is off by ~2e-5.
+    expect(x).toBeCloseTo(0, 4);
+    expect(y).toBeCloseTo(0, 4);
+  });
+});

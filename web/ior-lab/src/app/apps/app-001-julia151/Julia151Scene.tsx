@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { Julia151Result } from "@ior/hdgen-kernel";
-import { CAMERA_DISTANCE, CAMERA_FOV_DEG, MAX_ELEVATION, ORTHO_SPAN } from "./camera";
+import { CAMERA_DISTANCE, CAMERA_FOV_DEG, MAX_ELEVATION, framing } from "./camera";
 
 export type RenderMode = "solid" | "wireframe" | "shadow";
 export type ColourMode = "sequence" | "hidden";
@@ -21,7 +21,14 @@ export interface SceneProps {
   camera: CameraMode;
   grid: boolean;
   dropLines: boolean;
-  onView: (elevation: number, azimuth: number) => void;
+  /** Height of the field (model z). The object stays centred at z = 0; the field is lowered beneath it. */
+  groundZ: number;
+  /** Draw the object's projection onto the field (the ground formation P_xy). */
+  footprint: boolean;
+  /** Point on the field the observer looks at (model x, y); moved by panning. */
+  panX: number;
+  panY: number;
+  onView: (elevation: number, azimuth: number, panX: number, panY: number) => void;
 }
 
 const CYAN = new THREE.Color("#4fc3e8");
@@ -69,8 +76,8 @@ function Balls({ result, cols, wireframe }: { result: Julia151Result; cols: THRE
   );
 }
 
-/** The orthographic projection of every ball onto the ground plane z = 0: the ground formation C = P_xy(H). */
-function GroundShadows({ result }: { result: Julia151Result }) {
+/** The orthographic projection of every ball onto the field: the ground formation C = P_xy(H). */
+function GroundShadows({ result, groundZ, color, opacity }: { result: Julia151Result; groundZ: number; color: string; opacity: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
     const mesh = ref.current;
@@ -81,7 +88,7 @@ function GroundShadows({ result }: { result: Julia151Result }) {
     const p = new THREE.Vector3();
     result.points3.forEach((pt, i) => {
       const r = result.radii3[i];
-      m.compose(p.set(pt[0], 0.002, -pt[1]), q, s.set(r, r, 1));
+      m.compose(p.set(pt[0], groundZ + 0.002, -pt[1]), q, s.set(r, r, 1));
       mesh.setMatrixAt(i, m);
     });
     mesh.instanceMatrix.needsUpdate = true;
@@ -90,7 +97,7 @@ function GroundShadows({ result }: { result: Julia151Result }) {
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, result.points3.length]} frustumCulled={false}>
       <circleGeometry args={[1, 40]} />
-      <meshBasicMaterial color="#5b6f9b" transparent opacity={0.45} depthWrite={false} side={THREE.DoubleSide} />
+      <meshBasicMaterial color={color} transparent opacity={opacity} depthWrite={false} side={THREE.DoubleSide} />
     </instancedMesh>
   );
 }
@@ -123,41 +130,51 @@ function sequenceLines(result: Julia151Result): Float32Array {
   return new Float32Array(out);
 }
 
-function dropLinePositions(result: Julia151Result): Float32Array {
+function dropLinePositions(result: Julia151Result, groundZ: number): Float32Array {
   const out: number[] = [];
-  result.points3.forEach((p) => out.push(p[0], p[2], -p[1], p[0], 0, -p[1]));
+  result.points3.forEach((p) => out.push(p[0], p[2], -p[1], p[0], groundZ, -p[1]));
   return new Float32Array(out);
 }
 
-function CameraRig({ elevation, azimuth }: { elevation: number; azimuth: number }) {
+function CameraRig({ elevation, azimuth, panX, panY, groundZ }: { elevation: number; azimuth: number; panX: number; panY: number; groundZ: number }) {
+  const lastAuto = useRef<number | null>(null);
+  // The controls whose target this rig has set: until then their target is a default, not the observer orbit centre.
+  const synced = useRef<unknown>(null);
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as OrbitControlsImpl | null;
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
     const e = THREE.MathUtils.degToRad(Math.min(MAX_ELEVATION, Math.max(0, elevation)));
     const a = THREE.MathUtils.degToRad(azimuth);
-    const d = camera instanceof THREE.OrthographicCamera ? 10 : DISTANCE;
-    camera.position.set(d * Math.cos(e) * Math.sin(a), d * Math.sin(e), d * Math.cos(e) * Math.cos(a));
-    camera.lookAt(0, 0, 0);
+    const fr = framing(groundZ);
+    const target = new THREE.Vector3(panX, fr.targetZ, -panY);
+    // Keep the observer's distance if they zoomed with the wheel; otherwise follow the automatic framing.
+    const current = controls && synced.current === controls ? camera.position.distanceTo(controls.target) : 0;
+    const zoomed = current > 0 && lastAuto.current !== null && Math.abs(current - lastAuto.current) > 1e-3;
+    const d = camera instanceof THREE.OrthographicCamera ? 10 : zoomed ? current : fr.distance;
+    if (!(camera instanceof THREE.OrthographicCamera) && !zoomed) lastAuto.current = d;
+    camera.position.set(target.x + d * Math.cos(e) * Math.sin(a), target.y + d * Math.sin(e), target.z + d * Math.cos(e) * Math.cos(a));
+    camera.lookAt(target);
     if (controls) {
-      controls.target.set(0, 0, 0);
+      controls.target.copy(target);
       controls.update();
+      synced.current = controls;
     }
     invalidate();
-  }, [camera, controls, elevation, azimuth, invalidate]);
+  }, [camera, controls, elevation, azimuth, panX, panY, groundZ, invalidate]);
   return null;
 }
 
-function OrthoCamera() {
+function OrthoCamera({ span }: { span: number }) {
   const size = useThree((s) => s.size);
-  return <OrthographicCamera makeDefault zoom={Math.min(size.width, size.height) / ORTHO_SPAN} near={0.01} far={100} position={[0, 10, 0]} />;
+  return <OrthographicCamera makeDefault zoom={Math.min(size.width, size.height) / span} near={0.01} far={100} position={[0, 10, 0]} />;
 }
 
 export default function Julia151Scene(props: SceneProps) {
-  const { result, mode, colour, elevation, azimuth, camera, grid, dropLines, onView } = props;
+  const { result, mode, colour, elevation, azimuth, camera, grid, dropLines, groundZ, footprint, panX, panY, onView } = props;
   const cols = useMemo(() => colours(result, colour), [result, colour]);
   const lines = useMemo(() => sequenceLines(result), [result]);
-  const drops = useMemo(() => dropLinePositions(result), [result]);
+  const drops = useMemo(() => dropLinePositions(result, groundZ), [result, groundZ]);
 
   return (
     <div className="iorl-canvas" data-testid="julia-canvas">
@@ -168,27 +185,38 @@ export default function Julia151Scene(props: SceneProps) {
       aria-label="Julia-151 three-dimensional view"
     >
       <color attach="background" args={["#0a1122"]} />
-      {camera === "orthographic" ? <OrthoCamera key="o" /> : <PerspectiveCamera key="p" makeDefault fov={CAMERA_FOV_DEG} near={0.01} far={100} position={[0, DISTANCE, 0]} />}
+      {camera === "orthographic" ? <OrthoCamera key="o" span={framing(groundZ).orthoSpan} /> : <PerspectiveCamera key="p" makeDefault fov={CAMERA_FOV_DEG} near={0.01} far={100} position={[0, DISTANCE, 0]} />}
       <OrbitControls
         key={camera}
         makeDefault
-        enablePan={false}
+        enablePan
+        enableDamping={false}
+        screenSpacePanning={false}
         minPolarAngle={0}
         maxPolarAngle={Math.PI / 2}
         minDistance={1.5}
-        maxDistance={12}
+        maxDistance={20}
         onEnd={(e) => {
           const c = e?.target as OrbitControlsImpl | undefined;
           if (!c) return;
-          onView(+(90 - THREE.MathUtils.radToDeg(c.getPolarAngle())).toFixed(1), +THREE.MathUtils.radToDeg(c.getAzimuthalAngle()).toFixed(1));
+          onView(
+            +(90 - THREE.MathUtils.radToDeg(c.getPolarAngle())).toFixed(1),
+            +THREE.MathUtils.radToDeg(c.getAzimuthalAngle()).toFixed(1),
+            +c.target.x.toFixed(3),
+            +(-c.target.z).toFixed(3),
+          );
         }}
       />
-      <CameraRig elevation={elevation} azimuth={azimuth} />
+      <CameraRig elevation={elevation} azimuth={azimuth} panX={panX} panY={panY} groundZ={groundZ} />
       <ambientLight intensity={0.55} />
       <hemisphereLight args={["#9bd7ff", "#0a1122", 0.6]} />
       <directionalLight position={[3, 6, 4]} intensity={1.7} />
-      {grid ? <gridHelper args={[2.8, 14, "#2c3d63", "#1b2740"]} /> : null}
-      {mode === "shadow" ? <GroundShadows result={result} /> : null}
+      {grid ? <gridHelper args={[12, 60, "#2c3d63", "#1b2740"]} position={[0, groundZ, 0]} /> : null}
+      {mode === "shadow" ? (
+        <GroundShadows result={result} groundZ={groundZ} color="#5b6f9b" opacity={0.45} />
+      ) : footprint ? (
+        <GroundShadows result={result} groundZ={groundZ} color="#e8d69c" opacity={0.55} />
+      ) : null}
       {dropLines ? <Segments positions={drops} color="#9aa3af" opacity={0.35} /> : null}
       {mode === "wireframe" ? <Segments positions={lines} color="#8f7ff0" opacity={0.9} /> : <Segments positions={lines} color="#6d5fd8" opacity={0.55} />}
       <Balls result={result} cols={cols} wireframe={mode === "wireframe"} />

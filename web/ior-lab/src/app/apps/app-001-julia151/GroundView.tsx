@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Julia151Result } from "@ior/hdgen-kernel";
-import { clipInFront, observerCamera, screenHalfExtent, toCamera, toScreen, type CameraKind } from "./camera";
+import { clipInFront, framing, observerCamera, screenHalfExtent, toCamera, toScreen, type CameraKind } from "./camera";
 
 type V3 = [number, number, number];
 
@@ -17,12 +17,19 @@ export function GroundView({
   elevation,
   azimuth,
   camera,
+  groundZ,
+  panX,
+  panY,
 }: {
   result: Julia151Result;
   xw: number;
   elevation: number;
   azimuth: number;
   camera: CameraKind;
+  /** Height of the field under the object (model z), as in the 3D view. */
+  groundZ: number;
+  panX: number;
+  panY: number;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<[number, number]>([800, 600]);
@@ -35,8 +42,10 @@ export function GroundView({
   }, []);
 
   const scene = useMemo(() => {
-    const cam = observerCamera(elevation, azimuth, camera);
-    const [hw, hh] = screenHalfExtent(camera, size[0], size[1]);
+    const fr = framing(groundZ);
+    const cam = observerCamera(elevation, azimuth, camera, [panX, panY, fr.targetZ], fr.distance);
+    const g = groundZ;
+    const [hw, hh] = screenHalfExtent(camera, size[0], size[1], fr.orthoSpan);
     const S = (p: V3) => {
       const s = toScreen(cam, p);
       return s ? ([s[0], -s[1]] as [number, number]) : null; // SVG y points down
@@ -50,16 +59,16 @@ export function GroundView({
 
     const F = 40;
     const field = poly([
-      [-F, -F, 0],
-      [F, -F, 0],
-      [F, F, 0],
-      [-F, F, 0],
+      [-F, -F, g],
+      [F, -F, g],
+      [F, F, g],
+      [-F, F, g],
     ]);
 
     // Crop rows and tramlines: ground lines clipped to the part in front of the observer and drawn with a fixed
     // on-screen stroke, so every row has the same thickness (thin filled strips rounded to uneven pixel widths).
     const line = (x: number) => {
-      const seg = clipInFront(cam, [[x, -F, 0], [x, F, 0]]);
+      const seg = clipInFront(cam, [[x, -F, g], [x, F, g]]);
       const ends = seg.slice(0, 2).map(S);
       if (ends.length < 2 || !ends[0] || !ends[1]) return null;
       return { x1: ends[0][0], y1: ends[0][1], x2: ends[1][0], y2: ends[1][1] };
@@ -73,12 +82,12 @@ export function GroundView({
     const back: V3 = [-r[1], r[0], 0]; // horizontal, pointing away from the observer
     const discs = result.points3
       .map((p, i) => {
-        const c: V3 = [p[0], p[1], 0];
+        const c: V3 = [p[0], p[1], g];
         const rad = result.radii3[i];
-        const a = S([c[0] - r[0] * rad, c[1] - r[1] * rad, 0]);
-        const b = S([c[0] + r[0] * rad, c[1] + r[1] * rad, 0]);
-        const n = S([c[0] - back[0] * rad, c[1] - back[1] * rad, 0]);
-        const f = S([c[0] + back[0] * rad, c[1] + back[1] * rad, 0]);
+        const a = S([c[0] - r[0] * rad, c[1] - r[1] * rad, g]);
+        const b = S([c[0] + r[0] * rad, c[1] + r[1] * rad, g]);
+        const n = S([c[0] - back[0] * rad, c[1] - back[1] * rad, g]);
+        const f = S([c[0] + back[0] * rad, c[1] + back[1] * rad, g]);
         if (!a || !b || !n || !f) return null;
         return {
           depth: toCamera(cam, c)[2],
@@ -92,7 +101,7 @@ export function GroundView({
       .sort((p, q) => q.depth - p.depth);
 
     return { hw, hh, field, rows, trams, discs, elevation: cam.elevation };
-  }, [result, elevation, azimuth, camera, size]);
+  }, [result, elevation, azimuth, camera, size, groundZ, panX, panY]);
 
   const { hw, hh } = scene;
   const edge = Math.max(hw, hh) * 0.004;
