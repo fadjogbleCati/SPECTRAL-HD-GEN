@@ -46,6 +46,8 @@ describe("framing above a lowered field", () => {
   it("keeps the base framing when the field touches the object, and steps back as it drops", async () => {
     const { framing, CAMERA_DISTANCE } = await import("./camera");
     expect(framing(-1.3).distance).toBeCloseTo(CAMERA_DISTANCE, 10);
+    // In the plane (field at z = 0): the original camera, aimed at the origin.
+    expect(framing(0)).toMatchObject({ targetZ: 0, distance: CAMERA_DISTANCE });
     expect(framing(-3.5).distance).toBeGreaterThan(CAMERA_DISTANCE);
     expect(framing(-3.5).targetZ).toBeLessThan(0);
   });

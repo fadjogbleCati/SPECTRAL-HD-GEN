@@ -89,6 +89,12 @@ test("all apps work with the server stopped and the network off", async ({ brows
   await expect(page.getByTestId("ground-view")).toHaveCount(0);
   await page.getByTestId("ground-mode").getByRole("button", { name: "Inset" }).click();
   await expect(page.getByTestId("ground-view")).toBeVisible();
+  // Object and field: in the plane by default; hovering adds the height slider.
+  await expect(page.getByTestId("hover")).toHaveCount(0);
+  await page.getByTestId("field-position").getByRole("button", { name: "Hovering above" }).click();
+  await expect(page.getByTestId("hover")).toBeVisible();
+  await page.getByTestId("field-position").getByRole("button", { name: "In the plane" }).click();
+  await expect(page.getByTestId("hover")).toHaveCount(0);
   await expect(page.getByTestId("result-xw-shift")).toContainText("0.0000");
   await page.getByTestId("xw").fill("50");
   await expect(page.getByTestId("result-xw-shift")).not.toContainText("0.0000");

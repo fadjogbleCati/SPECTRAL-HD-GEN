@@ -43,6 +43,7 @@ const DEFAULTS = {
   distance: 3,
   grid: true,
   drop: false,
+  field: "plane",
   hover: 0.4,
   footprint: true,
   panX: 0,
@@ -58,6 +59,7 @@ const ALLOWED = {
   camera: ["perspective", "orthographic"],
   projection: ["orthographic", "perspective"],
   ground: ["off", "split", "inset"],
+  field: ["plane", "above"],
 } as const;
 
 type GroundMode = "off" | "split" | "inset";
@@ -191,14 +193,15 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
     [app, p, m],
   );
 
-  // The field sits below the lowest point the object can reach while it rotates (|p4| is unchanged by 4D
+  // In the plane: the field is z = 0, through the object (the original view). Above: the field sits below the lowest point the object can reach while it rotates (|p4| is unchanged by 4D
   // rotation), plus the chosen gap, so it stays still during the XW animation.
   const groundZ = useMemo(() => {
+    if (p.field === "plane") return 0;
     let r4 = 0;
     for (const q of result.points4) r4 = Math.max(r4, Math.hypot(q[0], q[1], q[2], q[3]));
     const reach = p.projection === "perspective" && p.distance > r4 * 1.05 ? (r4 * p.distance) / (p.distance - r4) : r4;
     return -(reach + Math.max(...result.radii3) + p.hover);
-  }, [result, p.projection, p.distance, p.hover]);
+  }, [result, p.field, p.projection, p.distance, p.hover]);
 
   const viewName = p.viewingAngle >= 89.5 ? "Top view (2D)" : p.viewingAngle <= 0.5 ? "Side view" : `Spatial view (3D) · ${p.viewingAngle.toFixed(0)}°`;
   const modeName = { solid: "Solid", wireframe: "Wireframe", shadow: "Shadow" }[p.mode as RenderMode];
@@ -218,7 +221,7 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
           grid={p.grid}
           dropLines={p.drop}
           groundZ={groundZ}
-          footprint={p.footprint}
+          footprint={p.field === "above" && p.footprint}
           panX={p.panX}
           panY={p.panY}
           onView={(e, a, x, y) => patch({ viewingAngle: e, azimuth: a, panX: x, panY: y })}
@@ -267,8 +270,22 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
         <Slider label="Viewing angle" value={p.viewingAngle} min={0} max={90} step={1} unit="°" onChange={(v) => set("viewingAngle", v)} hint="90° = top view, 0° = side view" testId="viewing-angle" />
         <Slider label="Azimuth" value={p.azimuth} min={-180} max={180} step={1} unit="°" onChange={(v) => set("azimuth", v)} />
         <Slider label="Spatial depth" value={p.spatialDepth} min={0} max={1} step={0.01} unit=" %" format={pct} onChange={(v) => set("spatialDepth", v)} hint="Scale of the vertical coordinate z" testId="spatial-depth" />
+        <Segmented
+          label="Object and field"
+          value={p.field as "plane" | "above"}
+          options={[
+            { value: "plane", label: "In the plane" },
+            { value: "above", label: "Hovering above" },
+          ]}
+          onChange={(v) => set("field", v)}
+          testId="field-position"
+        />
+        {p.field === "above" ? (
         <Slider label="Height above the field" value={p.hover} min={0} max={2} step={0.05} onChange={(v) => set("hover", v)} hint="Gap between the field and the lowest point the object reaches as it rotates" testId="hover" />
-        <Toggle label="Projection on the field (footprint)" checked={p.footprint} onChange={(v) => set("footprint", v)} />
+        ) : null}
+        {p.field === "above" ? (
+          <Toggle label="Projection on the field (footprint)" checked={p.footprint} onChange={(v) => set("footprint", v)} />
+        ) : null}
         <Presets
           label="Observer position"
           presets={[{ id: "centre", label: "Centre on the object", title: "Look at the object again", onSelect: () => patch({ panX: 0, panY: 0 }), active: p.panX === 0 && p.panY === 0 }]}
@@ -380,7 +397,7 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
           plane: one flattened disc per element, P<sub>xy</sub>. The ground view draws that projection as a crop formation, seen through the
           same camera as the 3D view: the viewing angle and azimuth move the observer, from standing at the edge of the field (low angle)
           to the aerial photograph (90°).
-          Turn the XW rotation and the formation on the field changes, although nothing visible to the 3D observer explains why. Raise the object with <em>Height above the field</em> to see it and its footprint together: the footprint is
+          Turn the XW rotation and the formation on the field changes, although nothing visible to the 3D observer explains why. Choose <em>Hovering above</em> to lift the object off the field and see it and its footprint together: the footprint is
           the same at any height, because it records x and y only.
         </p>
       </section>

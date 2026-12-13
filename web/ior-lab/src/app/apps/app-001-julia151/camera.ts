@@ -18,7 +18,8 @@ export type CameraKind = "perspective" | "orthographic";
 export function framing(groundZ: number): { targetZ: number; distance: number; orthoSpan: number } {
   const below = Math.max(0, -groundZ - 1.3);
   const scale = 1 + below / 2.2;
-  return { targetZ: groundZ / 2 + 0.65, distance: CAMERA_DISTANCE * scale, orthoSpan: ORTHO_SPAN * scale };
+  // A field through the object (groundZ ≥ −1.3, including the in-plane view at 0) keeps the original framing.
+  return { targetZ: Math.min(0, groundZ / 2 + 0.65), distance: CAMERA_DISTANCE * scale, orthoSpan: ORTHO_SPAN * scale };
 }
 type V3 = [number, number, number];
 

@@ -211,7 +211,10 @@ export default function Julia151Scene(props: SceneProps) {
       <ambientLight intensity={0.55} />
       <hemisphereLight args={["#9bd7ff", "#0a1122", 0.6]} />
       <directionalLight position={[3, 6, 4]} intensity={1.7} />
-      {grid ? <gridHelper args={[12, 60, "#2c3d63", "#1b2740"]} position={[0, groundZ, 0]} /> : null}
+      {grid ? (
+        // In the plane: the original 2.8-wide grid; hovering: a wider field to move about on.
+        groundZ === 0 ? <gridHelper args={[2.8, 14, "#2c3d63", "#1b2740"]} /> : <gridHelper args={[12, 60, "#2c3d63", "#1b2740"]} position={[0, groundZ, 0]} />
+      ) : null}
       {mode === "shadow" ? (
         <GroundShadows result={result} groundZ={groundZ} color="#5b6f9b" opacity={0.45} />
       ) : footprint ? (
