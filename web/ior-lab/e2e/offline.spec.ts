@@ -74,6 +74,11 @@ test("all apps work with the server stopped and the network off", async ({ brows
   await page.goto(BASE + "/apps/app-001-julia151");
   await expect(page.getByTestId("julia-canvas").locator("canvas")).toBeVisible();
   await expect(page.getByTestId("result-elements")).toContainText("151");
+  await expect(page.getByTestId("ground-view").locator("circle")).toHaveCount(302);
+  await page.getByTestId("ground-mode").getByRole("button", { name: "Off" }).click();
+  await expect(page.getByTestId("ground-view")).toHaveCount(0);
+  await page.getByTestId("ground-mode").getByRole("button", { name: "Inset" }).click();
+  await expect(page.getByTestId("ground-view")).toBeVisible();
   await expect(page.getByTestId("result-xw-shift")).toContainText("0.0000");
   await page.getByTestId("xw").fill("50");
   await expect(page.getByTestId("result-xw-shift")).not.toContainText("0.0000");

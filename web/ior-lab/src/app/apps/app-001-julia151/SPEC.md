@@ -14,6 +14,7 @@ For each element the transform is p′ = R_XZ(γ) R_YZ(β) R_XW(α) diag(1, 1, �
 ## Controls (all original controls of the working conversation)
 - Step 1: viewing angle (0–90°), spatial depth (0–100 %), top / spatial / side views. Added: azimuth, perspective or orthographic camera.
 - Step 3: render mode solid / wireframe / shadow; YZ, XZ and XW rotation (−180…180°); hyperspatial depth (0–100 %); 2D projection / 3D projection / 4D rotation presets. Added: XW animation, 4D perspective projection, colour by hidden w, ground grid, drop lines.
+- Ground formation view (off / side by side / inset): what a 3D observer finds on the field, P_xy of the rotated 4D object drawn as a crop formation from above (one flattened disc per element, exact projection).
 - UI kit: reset, fullscreen, export JSON (parameters + metrics), CSV (151 elements), PNG (view), URL (parameters in the hash).
 
 ## Results (real time)

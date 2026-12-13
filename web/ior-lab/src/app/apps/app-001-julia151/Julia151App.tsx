@@ -20,6 +20,7 @@ import {
 import { api, withTimeout } from "@/lib/api/client";
 import type { AppInfo } from "@/lib/catalog";
 import { CAVEATS, FORMULAS } from "./content";
+import { GroundView } from "./GroundView";
 import type { CameraMode, ColourMode, RenderMode } from "./Julia151Scene";
 
 const Scene = dynamic(() => import("./Julia151Scene"), {
@@ -43,6 +44,7 @@ const DEFAULTS = {
   grid: true,
   drop: false,
   animate: false,
+  ground: "split",
 };
 type P = typeof DEFAULTS;
 
@@ -51,7 +53,10 @@ const ALLOWED = {
   colour: ["sequence", "hidden"],
   camera: ["perspective", "orthographic"],
   projection: ["orthographic", "perspective"],
+  ground: ["off", "split", "inset"],
 } as const;
+
+type GroundMode = "off" | "split" | "inset";
 
 type ServerCheck = { state: "idle" | "checking" | "agree" | "differ" | "unavailable"; maxDiff?: number };
 
@@ -188,7 +193,8 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
   const viewport = (
     <div className="iorl-stage" ref={stageRef}>
       <Toolbar target={stageRef} fileBase="app-001-julia151" onReset={reset} getJson={getJson} getCsv={getCsv} getUrl={shareUrl} />
-      <div style={{ position: "relative" }}>
+      <div className={`iorl-stage-body${p.ground === "split" ? " is-split" : ""}`}>
+        <div className="iorl-pane">
         <Scene
           result={result}
           mode={p.mode as RenderMode}
@@ -209,13 +215,21 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
         <div className="iorl-overlay" style={{ left: 14, bottom: 10 }}>
           ℝ⁴ → ℝ³ → ℝ²
         </div>
-        <div className="iorl-overlay" style={{ right: 14, bottom: 10 }}>
-          JULIA-151
-        </div>
+        {p.ground !== "inset" ? (
+          <div className="iorl-overlay" style={{ right: 14, bottom: 10 }}>
+            JULIA-151
+          </div>
+        ) : null}
         {p.colour === "hidden" ? (
           <div className="iorl-overlay" style={{ right: 14, top: 10, textAlign: "right" }}>
             colour = hidden w<br />
             <span style={{ color: "#3d7bf0" }}>− w</span> · <span style={{ color: "#dfe6f2" }}>0</span> · <span style={{ color: "#e0a526" }}>+ w</span>
+          </div>
+        ) : null}
+        </div>
+        {p.ground !== "off" ? (
+          <div className={`iorl-pane iorl-pane-fixed${p.ground === "inset" ? " is-inset" : ""}`}>
+            <GroundView result={result} xw={p.xw} />
           </div>
         ) : null}
       </div>
@@ -236,6 +250,17 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
         <Slider label="Viewing angle" value={p.viewingAngle} min={0} max={90} step={1} unit="°" onChange={(v) => set("viewingAngle", v)} hint="90° = top view, 0° = side view" testId="viewing-angle" />
         <Slider label="Azimuth" value={p.azimuth} min={-180} max={180} step={1} unit="°" onChange={(v) => set("azimuth", v)} />
         <Slider label="Spatial depth" value={p.spatialDepth} min={0} max={1} step={0.01} unit=" %" format={pct} onChange={(v) => set("spatialDepth", v)} hint="Scale of the vertical coordinate z" testId="spatial-depth" />
+        <Segmented<GroundMode>
+          label="Ground formation (what a 3D observer sees)"
+          value={p.ground as GroundMode}
+          options={[
+            { value: "off", label: "Off" },
+            { value: "split", label: "Side by side" },
+            { value: "inset", label: "Inset" },
+          ]}
+          onChange={(v) => set("ground", v)}
+          testId="ground-mode"
+        />
         <Segmented<CameraMode>
           label="3D → 2D camera"
           value={p.camera as CameraMode}
@@ -324,6 +349,12 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
           One central ball and five spiral sequences of 30 make 151 four-dimensional balls. The YZ and XZ rotations turn the object in
           ordinary space. The XW rotation turns it through the fourth dimension and changes the visible pattern; the &ldquo;visible shift&rdquo;
           result measures by how much. The presets reproduce figure F31.
+        </p>
+        <h3>Ground formation view</h3>
+        <p>
+          A being that lives in three dimensions cannot see w. What it finds on the field is the projection of the object onto the ground
+          plane: one flattened disc per element, P<sub>xy</sub>. The ground view draws that projection as a crop formation seen from above.
+          Turn the XW rotation and the formation on the field changes, although nothing visible to the 3D observer explains why.
         </p>
       </section>
       <CaveatPanel level={app.evidenceLevel} caveats={CAVEATS}>

@@ -26,10 +26,10 @@
 .iorl-app-id { font-family: var(--iorl-mono); color: var(--iorl-accent); font-size: 13px; }
 .iorl-app-domain { color: var(--iorl-muted); font-size: 13px; }
 .iorl-app-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.iorl-app-main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.iorl-app-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
 .iorl-app-viewport { position: relative; min-width: 0; }
 .iorl-app-controls { display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 140px); overflow: auto; position: sticky; top: 12px; }
-.iorl-app-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.iorl-app-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 16px; }
 @media (max-width: 900px) {
   .iorl-app-main { grid-template-columns: 1fr; }
   .iorl-app-controls { position: static; max-height: none; }
@@ -40,7 +40,7 @@
 .iorl-stage { position: relative; background: var(--iorl-bg); border: 1px solid var(--iorl-line); border-radius: var(--iorl-radius); overflow: hidden; }
 .iorl-stage:fullscreen { border-radius: 0; border: 0; display: flex; flex-direction: column; }
 .iorl-stage:fullscreen .iorl-canvas { flex: 1; height: auto !important; }
-.iorl-canvas { width: 100%; height: min(68vh, 640px); display: block; touch-action: none; }
+.iorl-canvas { width: 100%; height: max(460px, calc(100vh - 230px)); display: block; touch-action: none; }
 .iorl-overlay { position: absolute; pointer-events: none; color: var(--iorl-muted); font-size: 13px; }
 .iorl-overlay strong { color: var(--iorl-text); }
 
@@ -94,5 +94,16 @@
 
 /* The math panel takes a full row so long formulas fit. */
 .iorl-app-body > .iorl-math { grid-column: 1 / -1; }
-.iorl-math ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(600px, 1fr)); gap: 14px 28px; }
+.iorl-math ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(600px, 100%), 1fr)); gap: 14px 28px; }
 .iorl-tex-display .katex { font-size: 1.05em; }
+
+/* Fullscreen: the stage body fills the screen and the panes fill the body. */
+.iorl-stage:fullscreen .iorl-stage-body { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.iorl-stage:fullscreen .iorl-canvas, .iorl-stage:fullscreen .iorl-pane-fixed { height: 100% !important; }
+.iorl-stage-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.iorl-stage-body.is-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.iorl-pane { position: relative; min-width: 0; min-height: 0; }
+.iorl-pane-fixed { height: max(460px, calc(100vh - 230px)); }
+.iorl-stage-body.is-split > .iorl-pane + .iorl-pane { border-left: 1px solid var(--iorl-line); }
+.iorl-pane.is-inset { position: absolute; right: 12px; bottom: 34px; width: min(34%, 300px); aspect-ratio: 1; height: auto; border: 1px solid var(--iorl-line); border-radius: 8px; overflow: hidden; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); z-index: 2; }
+@media (max-width: 900px) { .iorl-stage-body.is-split { grid-template-columns: minmax(0, 1fr); } .iorl-stage-body.is-split > .iorl-pane + .iorl-pane { border-left: 0; border-top: 1px solid var(--iorl-line); } }

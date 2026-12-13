@@ -4,7 +4,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 a { color: var(--iorl-accent); }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 12px; top: 12px; background: var(--iorl-surface); padding: 6px 10px; z-index: 10; }
-main { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 20px 24px 40px; }
+main { flex: 1; width: 100%; margin: 0; padding: 16px 20px 40px; }
 
 .site-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--iorl-line); background: #0c152b; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--iorl-text); font-weight: 700; letter-spacing: 0.04em; }
@@ -30,7 +30,7 @@ main { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 20px 24
 .filters button { font: inherit; font-size: 13px; color: var(--iorl-text); background: var(--iorl-surface-2); border: 1px solid var(--iorl-line); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
 .filters button[aria-pressed="true"] { background: var(--iorl-accent); color: #04121c; border-color: var(--iorl-accent); }
 
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; list-style: none; padding: 0; margin: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 14px; list-style: none; padding: 0; margin: 0; }
 .tile { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--iorl-line); border-radius: var(--iorl-radius); background: var(--iorl-surface); color: var(--iorl-text); text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
 .tile:hover, .tile:focus-visible { border-color: var(--iorl-accent); transform: translateY(-2px); outline: none; }
 .tile-thumb { aspect-ratio: 16 / 10; border-radius: 8px; background: var(--iorl-bg); display: grid; place-items: center; overflow: hidden; border: 1px solid var(--iorl-line); }
@@ -48,3 +48,6 @@ main { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 20px 24
 .planned-stage strong { color: var(--iorl-text); font-size: 18px; display: block; margin-bottom: 8px; }
 .prose p, .prose li { font-size: 14px; line-height: 1.6; }
 .prose h3 { font-size: 14px; margin: 14px 0 4px; }
+.ground-svg { width: 100%; height: 100%; display: block; background: #8a7a3c; }
+.ground-caption { background: rgba(10, 17, 34, 0.72); padding: 6px 10px; border-radius: 6px; color: #e6ecf7; line-height: 1.45; }
+.is-inset .ground-caption { font-size: 10px; padding: 3px 6px; left: 6px !important; top: 6px !important; }
