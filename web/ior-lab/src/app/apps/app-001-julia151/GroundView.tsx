@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Julia151Result } from "@ior/hdgen-kernel";
 import type { SectionDisc } from "./section";
 import type { Pt2 } from "./lamp";
-import { clipInFront, framing, observerCamera, screenHalfExtent, toCamera, toScreen, type CameraKind } from "./camera";
+import { clipInFront, framing, type LiveView, observerCamera, screenHalfExtent, toCamera, toScreen, type CameraKind } from "./camera";
 
 type V3 = [number, number, number];
 
@@ -24,6 +24,7 @@ export function GroundView({
   panY,
   section,
   lampShadow,
+  live,
 }: {
   result: Julia151Result;
   xw: number;
@@ -38,6 +39,8 @@ export function GroundView({
   section: SectionDisc[];
   /** Shadow polygons cast on the field by the point lamp (empty unless the lamp is on). */
   lampShadow: Pt2[][];
+  /** The 3D view's live camera; when given, the ground view follows it exactly (drag, pan, wheel zoom). */
+  live?: LiveView | null;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<[number, number]>([800, 600]);
@@ -51,9 +54,11 @@ export function GroundView({
 
   const scene = useMemo(() => {
     const fr = framing(groundZ);
-    const cam = observerCamera(elevation, azimuth, camera, [panX, panY, fr.targetZ], fr.distance);
+    const cam = live
+      ? observerCamera(live.elevation, live.azimuth, camera, live.target, live.distance)
+      : observerCamera(elevation, azimuth, camera, [panX, panY, fr.targetZ], fr.distance);
     const g = groundZ;
-    const [hw, hh] = screenHalfExtent(camera, size[0], size[1], fr.orthoSpan);
+    const [hw, hh] = screenHalfExtent(camera, size[0], size[1], live && live.orthoSpan > 0 ? live.orthoSpan : fr.orthoSpan);
     const S = (p: V3) => {
       const s = toScreen(cam, p);
       return s ? ([s[0], -s[1]] as [number, number]) : null; // SVG y points down
@@ -111,12 +116,12 @@ export function GroundView({
     const cuts = section.map((s) => ellipse(s.x, s.y, s.r)).filter(visible);
     const shadows = lampShadow.map((pg) => poly(pg.map(([x, y]) => [x, y, g] as V3))).filter((s) => s.length > 0);
 
-    return { hw, hh, field, rows, trams, discs, cuts, shadows, elevation: cam.elevation };
-  }, [result, elevation, azimuth, camera, size, groundZ, panX, panY, section, lampShadow]);
+    return { hw, hh, field, rows, trams, discs, cuts, shadows, elevation: cam.elevation, azimuth: live ? live.azimuth : azimuth };
+  }, [result, elevation, azimuth, camera, size, groundZ, panX, panY, section, lampShadow, live]);
 
   const { hw, hh } = scene;
   const edge = Math.max(hw, hh) * 0.004;
-  const view = scene.elevation >= 89.5 ? "aerial view" : `viewing angle ${elevation.toFixed(0)}°, azimuth ${azimuth.toFixed(0)}°`;
+  const view = scene.elevation >= 89.5 ? "aerial view" : `viewing angle ${scene.elevation.toFixed(0)}°, azimuth ${scene.azimuth.toFixed(0)}°`;
 
   return (
     <div ref={box} style={{ position: "absolute", inset: 0 }}>

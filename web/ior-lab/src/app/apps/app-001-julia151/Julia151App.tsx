@@ -24,6 +24,7 @@ import { GroundView } from "./GroundView";
 import { crossSection } from "./section";
 import { lampShadow } from "./lamp";
 import type { CameraMode, ColourMode, RenderMode } from "./Julia151Scene";
+import type { LiveView } from "./camera";
 
 const Scene = dynamic(() => import("./Julia151Scene"), {
   ssr: false,
@@ -125,6 +126,18 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
 
   // Optional cross-check with the C# kernel through IorLab.Api (the generated TS client).
   const [server, setServer] = useState<ServerCheck>({ state: "idle" });
+  // Live camera of the 3D view, at most once per animation frame, so the ground view follows mouse moves as they happen.
+  const [live, setLive] = useState<LiveView | null>(null);
+  const pendingLive = useRef<LiveView | null>(null);
+  const onLive = useCallback((v: LiveView) => {
+    const first = pendingLive.current === null;
+    pendingLive.current = v;
+    if (first)
+      requestAnimationFrame(() => {
+        setLive(pendingLive.current);
+        pendingLive.current = null;
+      });
+  }, []);
   useEffect(() => {
     if (p.animate) return;
     let cancelled = false;
@@ -255,6 +268,7 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
           panX={p.panX}
           panY={p.panY}
           onView={(e, a, x, y) => patch({ viewingAngle: e, azimuth: a, panX: x, panY: y })}
+          onLive={onLive}
         />
         <div className="iorl-overlay" style={{ left: 14, top: 10 }}>
           <strong>{modeName}</strong>
@@ -279,7 +293,7 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
         </div>
         {p.ground !== "off" ? (
           <div className={`iorl-pane iorl-pane-fixed${p.ground === "inset" ? " is-inset" : ""}`}>
-            <GroundView result={result} xw={p.xw} elevation={p.viewingAngle} azimuth={p.azimuth} camera={p.camera as CameraMode} groundZ={groundZ} panX={p.panX} panY={p.panY} section={showSection ? section.discs : []} lampShadow={lamp ? lamp.polygons : []} />
+            <GroundView result={result} xw={p.xw} elevation={p.viewingAngle} azimuth={p.azimuth} camera={p.camera as CameraMode} groundZ={groundZ} panX={p.panX} panY={p.panY} section={showSection ? section.discs : []} lampShadow={lamp ? lamp.polygons : []} live={live} />
           </div>
         ) : null}
       </div>

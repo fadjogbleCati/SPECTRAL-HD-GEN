@@ -7,7 +7,7 @@ import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { Julia151Result } from "@ior/hdgen-kernel";
 import type { SectionDisc } from "./section";
 import type { Pt2 } from "./lamp";
-import { CAMERA_DISTANCE, CAMERA_FOV_DEG, MAX_ELEVATION, framing } from "./camera";
+import { CAMERA_DISTANCE, CAMERA_FOV_DEG, MAX_ELEVATION, framing, type LiveView } from "./camera";
 
 export type RenderMode = "solid" | "wireframe" | "shadow";
 export type ColourMode = "sequence" | "hidden";
@@ -37,6 +37,8 @@ export interface SceneProps {
   panX: number;
   panY: number;
   onView: (elevation: number, azimuth: number, panX: number, panY: number) => void;
+  /** Called on every camera change (each frame of a drag or zoom), so the ground view can follow live. */
+  onLive?: (view: LiveView) => void;
 }
 
 const CYAN = new THREE.Color("#4fc3e8");
@@ -105,8 +107,18 @@ function GroundShadows({ result, groundZ, color, opacity }: { result: Julia151Re
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, result.points3.length]} frustumCulled={false}>
       <circleGeometry args={[1, 40]} />
-      {/* depthWrite + LessDepth: coplanar overlaps draw once, so the footprint is a union, not stacked layers. */}
-      <meshBasicMaterial color={color} transparent opacity={opacity} depthWrite depthFunc={THREE.LessDepth} side={THREE.DoubleSide} />
+      {/* Stencil: each pixel of the field is drawn once, so overlapping discs form a union instead of stacking. */}
+      <meshBasicMaterial
+        color={color}
+        transparent
+        opacity={opacity}
+        depthWrite={false}
+        side={THREE.DoubleSide}
+        stencilWrite
+        stencilRef={1}
+        stencilFunc={THREE.NotEqualStencilFunc}
+        stencilZPass={THREE.ReplaceStencilOp}
+      />
     </instancedMesh>
   );
 }
@@ -156,7 +168,17 @@ function Lamp({ lamp, groundZ }: { lamp: { position: [number, number, number]; s
   return (
     <>
       <mesh geometry={geo} renderOrder={5}>
-        <meshBasicMaterial color="#05070d" transparent opacity={0.55} depthWrite depthFunc={THREE.LessDepth} side={THREE.DoubleSide} />
+        <meshBasicMaterial
+          color="#05070d"
+          transparent
+          opacity={0.55}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+          stencilWrite
+          stencilRef={2}
+          stencilFunc={THREE.NotEqualStencilFunc}
+          stencilZPass={THREE.ReplaceStencilOp}
+        />
       </mesh>
       <mesh position={[lx, lz, -ly]}>
         <sphereGeometry args={[0.07, 20, 14]} />
@@ -237,7 +259,7 @@ function OrthoCamera({ span }: { span: number }) {
 }
 
 export default function Julia151Scene(props: SceneProps) {
-  const { result, mode, colour, elevation, azimuth, camera, grid, dropLines, groundZ, footprint, wideField, section, lamp, panX, panY, onView } = props;
+  const { result, mode, colour, elevation, azimuth, camera, grid, dropLines, groundZ, footprint, wideField, section, lamp, panX, panY, onView, onLive } = props;
   const cols = useMemo(() => colours(result, colour), [result, colour]);
   const lines = useMemo(() => sequenceLines(result), [result]);
   const drops = useMemo(() => dropLinePositions(result, groundZ), [result, groundZ]);
@@ -245,7 +267,7 @@ export default function Julia151Scene(props: SceneProps) {
   return (
     <div className="iorl-canvas" data-testid="julia-canvas">
     <Canvas
-      gl={{ preserveDrawingBuffer: true, antialias: true }}
+      gl={{ preserveDrawingBuffer: true, antialias: true, stencil: true }}
       dpr={[1, 2]}
       frameloop="demand"
       aria-label="Julia-151 three-dimensional view"
@@ -262,6 +284,20 @@ export default function Julia151Scene(props: SceneProps) {
         maxPolarAngle={Math.PI / 2}
         minDistance={1.5}
         maxDistance={20}
+        onChange={(e) => {
+          const c = e?.target as OrbitControlsImpl | undefined;
+          if (!c || !onLive) return;
+          const cam = c.object as THREE.PerspectiveCamera | THREE.OrthographicCamera;
+          const el = c.domElement as HTMLElement | undefined;
+          const minPx = el ? Math.max(1, Math.min(el.clientWidth, el.clientHeight)) : 1;
+          onLive({
+            elevation: 90 - THREE.MathUtils.radToDeg(c.getPolarAngle()),
+            azimuth: THREE.MathUtils.radToDeg(c.getAzimuthalAngle()),
+            target: [c.target.x, -c.target.z, c.target.y],
+            distance: cam.position.distanceTo(c.target),
+            orthoSpan: cam instanceof THREE.OrthographicCamera ? minPx / cam.zoom : 0,
+          });
+        }}
         onEnd={(e) => {
           const c = e?.target as OrbitControlsImpl | undefined;
           if (!c) return;

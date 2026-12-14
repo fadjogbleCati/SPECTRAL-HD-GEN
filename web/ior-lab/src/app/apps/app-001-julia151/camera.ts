@@ -11,6 +11,17 @@ export const MAX_ELEVATION = 89.999;
 
 export type CameraKind = "perspective" | "orthographic";
 
+/** The 3D view's camera as it is right now (while dragging, orbiting, panning or zooming), in model coordinates. */
+export interface LiveView {
+  elevation: number;
+  azimuth: number;
+  target: [number, number, number];
+  /** Perspective: distance from the target. */
+  distance: number;
+  /** Orthographic: model units across the shorter side of the view. */
+  orthoSpan: number;
+}
+
 /**
  * Framing for an object centred at z = 0 above a field at groundZ: aim midway between them and step back as the
  * gap grows, so the object and its footprint stay in view together.
