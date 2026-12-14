@@ -21,6 +21,7 @@ import { api, withTimeout } from "@/lib/api/client";
 import type { AppInfo } from "@/lib/catalog";
 import { CAVEATS, FORMULAS } from "./content";
 import { GroundView } from "./GroundView";
+import { crossSection } from "./section";
 import type { CameraMode, ColourMode, RenderMode } from "./Julia151Scene";
 
 const Scene = dynamic(() => import("./Julia151Scene"), {
@@ -45,6 +46,7 @@ const DEFAULTS = {
   drop: false,
   field: "plane",
   height: 1.8,
+  section: true,
   footprint: true,
   panX: 0,
   panY: 0,
@@ -87,6 +89,13 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
   );
   const result: Julia151Result = useMemo(() => julia151(kernelParams), [kernelParams]);
   const m = result.metrics;
+  // In the plane: the field is z = 0, through the object (the original view). Hovering: the object centre is at
+  // height h above the field, so the field is z = −h; h can go to 0 and below, taking the object through the field.
+  // The field does not depend on the rotation, so it stays still during the XW animation.
+  const groundZ = p.field === "plane" ? 0 : -p.height;
+  const section = useMemo(() => crossSection(result.points3, result.radii3, groundZ), [result, groundZ]);
+  // Drawn when hovering only, so the in-plane view stays exactly as it was.
+  const showSection = p.field === "above" && p.section;
 
   // Animate the XW rotation.
   useEffect(() => {
@@ -139,6 +148,12 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
       hint: "Union of the projected discs, measured on a 0.005 raster",
     },
     { key: "overlap", label: "Overlap of the projected discs", value: `${((1 - m.projectedUnionArea / m.sumDiscArea) * 100).toFixed(2)} %` },
+    {
+      key: "section",
+      label: "Cross-section with the field",
+      value: section.discs.length ? `${section.discs.length} discs · ${section.area.toFixed(4)} u²` : "none (the object does not reach the field)",
+      hint: "Where the balls cut the field plane: radius √(r² − d²), d = distance of the centre from the field. Changes with height, unlike the footprint",
+    },
     { key: "ball-volume", label: "Σ 3-ball volume  Σ⁴⁄₃πr³", value: m.sumBallVolume, digits: 6, unit: "u³" },
     { key: "hypervolume", label: "Σ 4-ball hypervolume  Σ½π²r⁴", value: m.sumBallHypervolume, unit: "u⁴" },
     { key: "hidden-share", label: "Share of ‖p‖² in the hidden w", value: `${(m.hiddenShare * 100).toFixed(2)} %` },
@@ -193,14 +208,6 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
     [app, p, m],
   );
 
-  // In the plane: the field is z = 0, through the object (the original view). Hovering: the object centre is at
-  // height h above the field, so the field is z = −h; h can go to 0 and below, taking the object through the field.
-  // The field does not depend on the rotation, so it stays still during the XW animation.
-  // rotation), plus the chosen gap, so it stays still during the XW animation.
-  const groundZ = useMemo(() => {
-    if (p.field === "plane") return 0;
-    return -p.height;
-  }, [p.field, p.height]);
 
   const viewName = p.viewingAngle >= 89.5 ? "Top view (2D)" : p.viewingAngle <= 0.5 ? "Side view" : `Spatial view (3D) · ${p.viewingAngle.toFixed(0)}°`;
   const modeName = { solid: "Solid", wireframe: "Wireframe", shadow: "Shadow" }[p.mode as RenderMode];
@@ -222,6 +229,7 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
           groundZ={groundZ}
           footprint={p.field === "above" && p.footprint}
           wideField={p.field === "above"}
+          section={showSection ? section.discs : []}
           panX={p.panX}
           panY={p.panY}
           onView={(e, a, x, y) => patch({ viewingAngle: e, azimuth: a, panX: x, panY: y })}
@@ -249,7 +257,7 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
         </div>
         {p.ground !== "off" ? (
           <div className={`iorl-pane iorl-pane-fixed${p.ground === "inset" ? " is-inset" : ""}`}>
-            <GroundView result={result} xw={p.xw} elevation={p.viewingAngle} azimuth={p.azimuth} camera={p.camera as CameraMode} groundZ={groundZ} panX={p.panX} panY={p.panY} />
+            <GroundView result={result} xw={p.xw} elevation={p.viewingAngle} azimuth={p.azimuth} camera={p.camera as CameraMode} groundZ={groundZ} panX={p.panX} panY={p.panY} section={showSection ? section.discs : []} />
           </div>
         ) : null}
       </div>
@@ -280,6 +288,9 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
           onChange={(v) => set("field", v)}
           testId="field-position"
         />
+        {p.field === "above" ? (
+          <Toggle label="Cross-section where the object cuts the field" checked={p.section} onChange={(v) => set("section", v)} />
+        ) : null}
         {p.field === "above" ? (
         <Slider label="Height above the field" value={p.height} min={-3} max={4} step={0.05} onChange={(v) => set("height", v)} hint="Height of the object centre above the field: 0 = field through the centre, below 0 = under the field" testId="hover" />
         ) : null}
@@ -402,6 +413,14 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
           to the aerial photograph (90°).
           Turn the XW rotation and the formation on the field changes, although nothing visible to the 3D observer explains why. Choose <em>Hovering above</em> to lift the object off the field and see it and its footprint together: the footprint is
           the same at any height, because it records x and y only.
+        </p>
+        <h3>Footprint and cross-section</h3>
+        <p>
+          The footprint P<sub>xy</sub> keeps x and y and discards the height, so moving the object up or down cannot change it: the same
+          shape whether the object hovers above the field or lies below it. The <em>cross-section</em> (orange) is different: it is where
+          the balls actually cut the field plane, a disc of radius √(r² − d²) for a ball whose centre is at distance d from the field.
+          It appears when the object reaches the field, grows to the full footprint of the balls the field passes through their centres,
+          and vanishes again on the other side.
         </p>
       </section>
       <CaveatPanel level={app.evidenceLevel} caveats={CAVEATS}>

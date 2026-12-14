@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { Julia151Result } from "@ior/hdgen-kernel";
+import type { SectionDisc } from "./section";
 import { CAMERA_DISTANCE, CAMERA_FOV_DEG, MAX_ELEVATION, framing } from "./camera";
 
 export type RenderMode = "solid" | "wireframe" | "shadow";
@@ -27,6 +28,8 @@ export interface SceneProps {
   footprint: boolean;
   /** Hovering: a wide field to move about on; in the plane: the original small grid. */
   wideField: boolean;
+  /** Discs where the object cuts the field. */
+  section: SectionDisc[];
   /** Point on the field the observer looks at (model x, y); moved by panning. */
   panX: number;
   panY: number;
@@ -104,6 +107,36 @@ function GroundShadows({ result, groundZ, color, opacity }: { result: Julia151Re
   );
 }
 
+/**
+ * The cross-section with the field. Each disc lies inside the ball that makes it, so it is drawn without the depth
+ * test (an x-ray view through that ball), on top of the footprint.
+ */
+function SectionDiscs({ section, groundZ }: { section: SectionDisc[]; groundZ: number }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+    const s = new THREE.Vector3();
+    const p = new THREE.Vector3();
+    section.forEach((d, i) => {
+      m.compose(p.set(d.x, groundZ + 0.004, -d.y), q, s.set(d.r, d.r, 1));
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.count = section.length;
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  });
+  if (!section.length) return null;
+  return (
+    <instancedMesh key={section.length} ref={ref} args={[undefined, undefined, section.length]} frustumCulled={false} renderOrder={10}>
+      <circleGeometry args={[1, 40]} />
+      <meshBasicMaterial color="#ff8a3d" transparent opacity={0.85} depthTest={false} depthWrite={false} side={THREE.DoubleSide} />
+    </instancedMesh>
+  );
+}
+
 function Segments({ positions, color, opacity }: { positions: Float32Array; color: string; opacity: number }) {
   const geo = useMemo(() => {
     const g = new THREE.BufferGeometry();
@@ -173,7 +206,7 @@ function OrthoCamera({ span }: { span: number }) {
 }
 
 export default function Julia151Scene(props: SceneProps) {
-  const { result, mode, colour, elevation, azimuth, camera, grid, dropLines, groundZ, footprint, wideField, panX, panY, onView } = props;
+  const { result, mode, colour, elevation, azimuth, camera, grid, dropLines, groundZ, footprint, wideField, section, panX, panY, onView } = props;
   const cols = useMemo(() => colours(result, colour), [result, colour]);
   const lines = useMemo(() => sequenceLines(result), [result]);
   const drops = useMemo(() => dropLinePositions(result, groundZ), [result, groundZ]);
@@ -222,6 +255,7 @@ export default function Julia151Scene(props: SceneProps) {
       ) : footprint ? (
         <GroundShadows result={result} groundZ={groundZ} color="#e8d69c" opacity={0.55} />
       ) : null}
+      <SectionDiscs section={section} groundZ={groundZ} />
       {dropLines ? <Segments positions={drops} color="#9aa3af" opacity={0.35} /> : null}
       {mode === "wireframe" ? <Segments positions={lines} color="#8f7ff0" opacity={0.9} /> : <Segments positions={lines} color="#6d5fd8" opacity={0.55} />}
       <Balls result={result} cols={cols} wireframe={mode === "wireframe"} />

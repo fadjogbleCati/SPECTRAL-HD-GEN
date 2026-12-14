@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Julia151Result } from "@ior/hdgen-kernel";
+import type { SectionDisc } from "./section";
 import { clipInFront, framing, observerCamera, screenHalfExtent, toCamera, toScreen, type CameraKind } from "./camera";
 
 type V3 = [number, number, number];
@@ -20,6 +21,7 @@ export function GroundView({
   groundZ,
   panX,
   panY,
+  section,
 }: {
   result: Julia151Result;
   xw: number;
@@ -30,6 +32,8 @@ export function GroundView({
   groundZ: number;
   panX: number;
   panY: number;
+  /** Discs where the object cuts the field (empty when hidden or when the object does not reach it). */
+  section: SectionDisc[];
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<[number, number]>([800, 600]);
@@ -80,10 +84,8 @@ export function GroundView({
     // Each element leaves a flattened disc; its outline is projected from four points on the ground.
     const r = cam.right;
     const back: V3 = [-r[1], r[0], 0]; // horizontal, pointing away from the observer
-    const discs = result.points3
-      .map((p, i) => {
-        const c: V3 = [p[0], p[1], g];
-        const rad = result.radii3[i];
+    const ellipse = (x: number, y: number, rad: number) => {
+        const c: V3 = [x, y, g];
         const a = S([c[0] - r[0] * rad, c[1] - r[1] * rad, g]);
         const b = S([c[0] + r[0] * rad, c[1] + r[1] * rad, g]);
         const n = S([c[0] - back[0] * rad, c[1] - back[1] * rad, g]);
@@ -96,12 +98,16 @@ export function GroundView({
           rx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2,
           ry: Math.hypot(n[0] - f[0], n[1] - f[1]) / 2,
         };
-      })
-      .filter((d): d is NonNullable<typeof d> => d !== null)
+    };
+    const visible = <T,>(d: T | null): d is T => d !== null;
+    const discs = result.points3
+      .map((p, i) => ellipse(p[0], p[1], result.radii3[i]))
+      .filter(visible)
       .sort((p, q) => q.depth - p.depth);
+    const cuts = section.map((s) => ellipse(s.x, s.y, s.r)).filter(visible);
 
-    return { hw, hh, field, rows, trams, discs, elevation: cam.elevation };
-  }, [result, elevation, azimuth, camera, size, groundZ, panX, panY]);
+    return { hw, hh, field, rows, trams, discs, cuts, elevation: cam.elevation };
+  }, [result, elevation, azimuth, camera, size, groundZ, panX, panY, section]);
 
   const { hw, hh } = scene;
   const edge = Math.max(hw, hh) * 0.004;
@@ -142,12 +148,24 @@ export function GroundView({
             <ellipse key={k} cx={d.cx} cy={d.cy} rx={d.rx} ry={d.ry} />
           ))}
         </g>
+        {/* Cross-section: where the object itself cuts the field. Depends on the height, unlike the footprint. */}
+        <g fill="#ff8a3d" fillOpacity={0.9} data-testid="ground-section">
+          {scene.cuts.map((d, k) => (
+            <ellipse key={k} cx={d.cx} cy={d.cy} rx={d.rx} ry={d.ry} />
+          ))}
+        </g>
       </svg>
       <div className="iorl-overlay ground-caption" style={{ left: 12, top: 10 }}>
         <strong>Ground formation</strong> · what a 3D observer sees on the field
         <br />
         P<sub>xy</sub> of the rotated 4D object · {view}
         {xw !== 0 ? ` · XW ${xw.toFixed(0)}°` : ""}
+        {section.length ? (
+          <>
+            <br />
+            <span style={{ color: "#ff8a3d" }}>■</span> where the object cuts the field
+          </>
+        ) : null}
       </div>
     </div>
   );

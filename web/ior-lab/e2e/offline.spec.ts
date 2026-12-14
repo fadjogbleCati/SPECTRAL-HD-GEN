@@ -93,6 +93,11 @@ test("all apps work with the server stopped and the network off", async ({ brows
   await expect(page.getByTestId("hover")).toHaveCount(0);
   await page.getByTestId("field-position").getByRole("button", { name: "Hovering above" }).click();
   await expect(page.getByTestId("hover")).toBeVisible();
+  // Default height 1.8: clear of the field, no cross-section; at 0 the field cuts through the object.
+  await expect(page.getByTestId("result-section")).toContainText("none");
+  await page.getByTestId("hover").fill("0");
+  await expect(page.getByTestId("result-section")).toContainText("discs");
+  await expect(page.getByTestId("ground-section").locator("ellipse").first()).toBeVisible();
   await page.getByTestId("field-position").getByRole("button", { name: "In the plane" }).click();
   await expect(page.getByTestId("hover")).toHaveCount(0);
   await expect(page.getByTestId("result-xw-shift")).toContainText("0.0000");
