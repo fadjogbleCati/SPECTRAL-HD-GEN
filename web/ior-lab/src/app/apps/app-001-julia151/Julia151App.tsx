@@ -22,6 +22,7 @@ import type { AppInfo } from "@/lib/catalog";
 import { CAVEATS, FORMULAS } from "./content";
 import { GroundView } from "./GroundView";
 import { crossSection } from "./section";
+import { lampShadow } from "./lamp";
 import type { CameraMode, ColourMode, RenderMode } from "./Julia151Scene";
 
 const Scene = dynamic(() => import("./Julia151Scene"), {
@@ -47,6 +48,8 @@ const DEFAULTS = {
   field: "plane",
   height: 1.8,
   section: true,
+  light: "overhead",
+  lamp: 5,
   footprint: true,
   panX: 0,
   panY: 0,
@@ -62,6 +65,7 @@ const ALLOWED = {
   projection: ["orthographic", "perspective"],
   ground: ["off", "split", "inset"],
   field: ["plane", "above"],
+  light: ["overhead", "lamp"],
 } as const;
 
 type GroundMode = "off" | "split" | "inset";
@@ -96,6 +100,13 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
   const section = useMemo(() => crossSection(result.points3, result.radii3, groundZ), [result, groundZ]);
   // Drawn when hovering only, so the in-plane view stays exactly as it was.
   const showSection = p.field === "above" && p.section;
+  // Point lamp above the object centre, at height `lamp` above the field (hovering mode only).
+  const lampOn = p.field === "above" && p.light === "lamp";
+  const lampPos = useMemo<[number, number, number]>(() => [0, 0, groundZ + p.lamp], [groundZ, p.lamp]);
+  const lamp = useMemo(
+    () => (lampOn ? { position: lampPos, ...lampShadow(result.points3, result.radii3, groundZ, lampPos) } : null),
+    [lampOn, lampPos, result, groundZ],
+  );
 
   // Animate the XW rotation.
   useEffect(() => {
@@ -154,6 +165,16 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
       value: section.discs.length ? `${section.discs.length} discs · ${section.area.toFixed(4)} u²` : "none (the object does not reach the field)",
       hint: "Where the balls cut the field plane: radius √(r² − d²), d = distance of the centre from the field. Changes with height, unlike the footprint",
     },
+    ...(lamp
+      ? [
+          {
+            key: "lamp",
+            label: "Point-lamp shadow, magnification at the object centre",
+            value: p.height < p.lamp ? `× ${(p.lamp / (p.lamp - p.height)).toFixed(3)} · ${lamp.polygons.length} shadows` : "object at or above the lamp: no bounded shadow",
+            hint: "A point at height h under a lamp at height L casts its shadow scaled by L / (L − h) from the foot of the lamp; elements under the field or level with the lamp cast none",
+          },
+        ]
+      : []),
     { key: "ball-volume", label: "Σ 3-ball volume  Σ⁴⁄₃πr³", value: m.sumBallVolume, digits: 6, unit: "u³" },
     { key: "hypervolume", label: "Σ 4-ball hypervolume  Σ½π²r⁴", value: m.sumBallHypervolume, unit: "u⁴" },
     { key: "hidden-share", label: "Share of ‖p‖² in the hidden w", value: `${(m.hiddenShare * 100).toFixed(2)} %` },
@@ -230,6 +251,7 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
           footprint={p.field === "above" && p.footprint}
           wideField={p.field === "above"}
           section={showSection ? section.discs : []}
+          lamp={lamp ? { position: lamp.position, shadow: lamp.polygons } : null}
           panX={p.panX}
           panY={p.panY}
           onView={(e, a, x, y) => patch({ viewingAngle: e, azimuth: a, panX: x, panY: y })}
@@ -257,7 +279,7 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
         </div>
         {p.ground !== "off" ? (
           <div className={`iorl-pane iorl-pane-fixed${p.ground === "inset" ? " is-inset" : ""}`}>
-            <GroundView result={result} xw={p.xw} elevation={p.viewingAngle} azimuth={p.azimuth} camera={p.camera as CameraMode} groundZ={groundZ} panX={p.panX} panY={p.panY} section={showSection ? section.discs : []} />
+            <GroundView result={result} xw={p.xw} elevation={p.viewingAngle} azimuth={p.azimuth} camera={p.camera as CameraMode} groundZ={groundZ} panX={p.panX} panY={p.panY} section={showSection ? section.discs : []} lampShadow={lamp ? lamp.polygons : []} />
           </div>
         ) : null}
       </div>
@@ -288,6 +310,21 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
           onChange={(v) => set("field", v)}
           testId="field-position"
         />
+        {p.field === "above" ? (
+          <Segmented
+            label="Light for the shadow"
+            value={p.light as "overhead" | "lamp"}
+            options={[
+              { value: "overhead", label: "Straight down (P_xy)" },
+              { value: "lamp", label: "Point lamp" },
+            ]}
+            onChange={(v) => set("light", v)}
+            testId="light"
+          />
+        ) : null}
+        {p.field === "above" && p.light === "lamp" ? (
+          <Slider label="Lamp height above the field" value={p.lamp} min={0.5} max={12} step={0.1} onChange={(v) => set("lamp", v)} hint="The lamp hangs above the object centre; the nearer the object is to it, the larger the shadow" testId="lamp-height" />
+        ) : null}
         {p.field === "above" ? (
           <Toggle label="Cross-section where the object cuts the field" checked={p.section} onChange={(v) => set("section", v)} />
         ) : null}
@@ -421,6 +458,9 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
           the balls actually cut the field plane, a disc of radius √(r² − d²) for a ball whose centre is at distance d from the field.
           It appears when the object reaches the field, grows to the full footprint of the balls the field passes through their centres,
           and vanishes again on the other side.
+          A <em>point lamp</em> (Light for the shadow) is the case where the shadow does depend on height: a point at height h under a
+          lamp at height L throws its shadow scaled by L / (L − h) from the foot of the lamp, so raising the object towards the lamp
+          enlarges and spreads its shadow. Each ball casts the exact conic section of the cone of rays that graze it.
         </p>
       </section>
       <CaveatPanel level={app.evidenceLevel} caveats={CAVEATS}>

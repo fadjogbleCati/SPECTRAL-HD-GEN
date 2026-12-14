@@ -6,6 +6,7 @@ import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { Julia151Result } from "@ior/hdgen-kernel";
 import type { SectionDisc } from "./section";
+import type { Pt2 } from "./lamp";
 import { CAMERA_DISTANCE, CAMERA_FOV_DEG, MAX_ELEVATION, framing } from "./camera";
 
 export type RenderMode = "solid" | "wireframe" | "shadow";
@@ -30,6 +31,8 @@ export interface SceneProps {
   wideField: boolean;
   /** Discs where the object cuts the field. */
   section: SectionDisc[];
+  /** Point lamp position (model coordinates) and the shadow it casts on the field; null when the lamp is off. */
+  lamp: { position: [number, number, number]; shadow: Pt2[][] } | null;
   /** Point on the field the observer looks at (model x, y); moved by panning. */
   panX: number;
   panY: number;
@@ -102,7 +105,8 @@ function GroundShadows({ result, groundZ, color, opacity }: { result: Julia151Re
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, result.points3.length]} frustumCulled={false}>
       <circleGeometry args={[1, 40]} />
-      <meshBasicMaterial color={color} transparent opacity={opacity} depthWrite={false} side={THREE.DoubleSide} />
+      {/* depthWrite + LessDepth: coplanar overlaps draw once, so the footprint is a union, not stacked layers. */}
+      <meshBasicMaterial color={color} transparent opacity={opacity} depthWrite depthFunc={THREE.LessDepth} side={THREE.DoubleSide} />
     </instancedMesh>
   );
 }
@@ -134,6 +138,33 @@ function SectionDiscs({ section, groundZ }: { section: SectionDisc[]; groundZ: n
       <circleGeometry args={[1, 40]} />
       <meshBasicMaterial color="#ff8a3d" transparent opacity={0.85} depthTest={false} depthWrite={false} side={THREE.DoubleSide} />
     </instancedMesh>
+  );
+}
+
+/** The point lamp and the shadow it casts on the field (exact cone sections, as polygons). */
+function Lamp({ lamp, groundZ }: { lamp: { position: [number, number, number]; shadow: Pt2[][] }; groundZ: number }) {
+  const geo = useMemo(() => {
+    const shapes = lamp.shadow.map((pg) => new THREE.Shape(pg.map(([x, y]) => new THREE.Vector2(x, y))));
+    const g = new THREE.ShapeGeometry(shapes);
+    g.rotateX(-Math.PI / 2); // model (x, y) on the field → three (x, ·, −y)
+    g.translate(0, groundZ + 0.003, 0);
+    return g;
+  }, [lamp.shadow, groundZ]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  const [lx, ly, lz] = lamp.position;
+  const stem = useMemo(() => new Float32Array([lx, lz, -ly, lx, groundZ, -ly]), [lx, ly, lz, groundZ]);
+  return (
+    <>
+      <mesh geometry={geo} renderOrder={5}>
+        <meshBasicMaterial color="#05070d" transparent opacity={0.55} depthWrite depthFunc={THREE.LessDepth} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[lx, lz, -ly]}>
+        <sphereGeometry args={[0.07, 20, 14]} />
+        <meshBasicMaterial color="#ffe08a" />
+      </mesh>
+      <pointLight position={[lx, lz, -ly]} intensity={4} distance={0} decay={0} color="#ffe9b0" />
+      <Segments positions={stem} color="#ffe08a" opacity={0.25} />
+    </>
   );
 }
 
@@ -206,7 +237,7 @@ function OrthoCamera({ span }: { span: number }) {
 }
 
 export default function Julia151Scene(props: SceneProps) {
-  const { result, mode, colour, elevation, azimuth, camera, grid, dropLines, groundZ, footprint, wideField, section, panX, panY, onView } = props;
+  const { result, mode, colour, elevation, azimuth, camera, grid, dropLines, groundZ, footprint, wideField, section, lamp, panX, panY, onView } = props;
   const cols = useMemo(() => colours(result, colour), [result, colour]);
   const lines = useMemo(() => sequenceLines(result), [result]);
   const drops = useMemo(() => dropLinePositions(result, groundZ), [result, groundZ]);
@@ -255,6 +286,7 @@ export default function Julia151Scene(props: SceneProps) {
       ) : footprint ? (
         <GroundShadows result={result} groundZ={groundZ} color="#e8d69c" opacity={0.55} />
       ) : null}
+      {lamp ? <Lamp lamp={lamp} groundZ={groundZ} /> : null}
       <SectionDiscs section={section} groundZ={groundZ} />
       {dropLines ? <Segments positions={drops} color="#9aa3af" opacity={0.35} /> : null}
       {mode === "wireframe" ? <Segments positions={lines} color="#8f7ff0" opacity={0.9} /> : <Segments positions={lines} color="#6d5fd8" opacity={0.55} />}

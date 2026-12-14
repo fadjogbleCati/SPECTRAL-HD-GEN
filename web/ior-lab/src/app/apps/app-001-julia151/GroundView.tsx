@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Julia151Result } from "@ior/hdgen-kernel";
 import type { SectionDisc } from "./section";
+import type { Pt2 } from "./lamp";
 import { clipInFront, framing, observerCamera, screenHalfExtent, toCamera, toScreen, type CameraKind } from "./camera";
 
 type V3 = [number, number, number];
@@ -22,6 +23,7 @@ export function GroundView({
   panX,
   panY,
   section,
+  lampShadow,
 }: {
   result: Julia151Result;
   xw: number;
@@ -34,6 +36,8 @@ export function GroundView({
   panY: number;
   /** Discs where the object cuts the field (empty when hidden or when the object does not reach it). */
   section: SectionDisc[];
+  /** Shadow polygons cast on the field by the point lamp (empty unless the lamp is on). */
+  lampShadow: Pt2[][];
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<[number, number]>([800, 600]);
@@ -105,9 +109,10 @@ export function GroundView({
       .filter(visible)
       .sort((p, q) => q.depth - p.depth);
     const cuts = section.map((s) => ellipse(s.x, s.y, s.r)).filter(visible);
+    const shadows = lampShadow.map((pg) => poly(pg.map(([x, y]) => [x, y, g] as V3))).filter((s) => s.length > 0);
 
-    return { hw, hh, field, rows, trams, discs, cuts, elevation: cam.elevation };
-  }, [result, elevation, azimuth, camera, size, groundZ, panX, panY, section]);
+    return { hw, hh, field, rows, trams, discs, cuts, shadows, elevation: cam.elevation };
+  }, [result, elevation, azimuth, camera, size, groundZ, panX, panY, section, lampShadow]);
 
   const { hw, hh } = scene;
   const edge = Math.max(hw, hh) * 0.004;
@@ -148,6 +153,13 @@ export function GroundView({
             <ellipse key={k} cx={d.cx} cy={d.cy} rx={d.rx} ry={d.ry} />
           ))}
         </g>
+        {/* Lamp shadow: depends on the height of the object, unlike the footprint. */}
+        {/* Opaque shapes inside a translucent group: the union is darkened once, as a real shadow (no double darkening). */}
+        <g fill="#2a2410" opacity={0.5} data-testid="ground-lamp-shadow">
+          {scene.shadows.map((pts, k) => (
+            <polygon key={k} points={pts} />
+          ))}
+        </g>
         {/* Cross-section: where the object itself cuts the field. Depends on the height, unlike the footprint. */}
         <g fill="#ff8a3d" fillOpacity={0.9} data-testid="ground-section">
           {scene.cuts.map((d, k) => (
@@ -160,6 +172,12 @@ export function GroundView({
         <br />
         P<sub>xy</sub> of the rotated 4D object · {view}
         {xw !== 0 ? ` · XW ${xw.toFixed(0)}°` : ""}
+        {lampShadow.length ? (
+          <>
+            <br />
+            <span style={{ color: "#2a2410" }}>■</span> shadow of the point lamp
+          </>
+        ) : null}
         {section.length ? (
           <>
             <br />

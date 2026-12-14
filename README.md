@@ -65,6 +65,16 @@ $env:HDGEN_REGENERATE_GOLDEN="1"; dotnet test --project tests/unit/HdGen.Geometr
 
 Regenerate the TS API client after an API change: `npm run api:client` in `web/ior-lab`.
 
+## Implementation rules
+
+These apps are used for fundamental mathematics and physics, so every computation and every picture follows strict mathematical and physical rules:
+
+- Each quantity has an exact definition (closed form, or exact geometry sampled finely), written down before it is implemented.
+- Every formula has unit tests against analytic cases (for example the point-lamp shadow of a ball straight under the lamp is a circle of radius L·tan(asin(r/(L−h)))).
+- Any approximation is stated in the interface with its size (for example areas measured on a 0.005 raster).
+- Pictures must not contradict the model: no effect is added because it looks right (overlapping shadows darken once, as a union).
+- The C# and TypeScript kernels agree to 1e-9 on the golden vectors.
+
 ## Evidence language
 
 Every app shows an evidence level (E1 established, E2 emerging, E3 hypothesis, E4 speculative) and a caveat panel. Models are parametric approximations; resemblance is never evidence of origin. No personal data is collected; URL hashes carry model parameters only.

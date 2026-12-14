@@ -98,6 +98,11 @@ test("all apps work with the server stopped and the network off", async ({ brows
   await page.getByTestId("hover").fill("0");
   await expect(page.getByTestId("result-section")).toContainText("discs");
   await expect(page.getByTestId("ground-section").locator("ellipse").first()).toBeVisible();
+  // Point lamp: a shadow that depends on the height.
+  await page.getByTestId("light").getByRole("button", { name: "Point lamp" }).click();
+  await expect(page.getByTestId("result-lamp")).toContainText("×");
+  await expect(page.getByTestId("ground-lamp-shadow").locator("polygon").first()).toBeAttached();
+  await page.getByTestId("light").getByRole("button", { name: "Straight down (P_xy)" }).click();
   await page.getByTestId("field-position").getByRole("button", { name: "In the plane" }).click();
   await expect(page.getByTestId("hover")).toHaveCount(0);
   await expect(page.getByTestId("result-xw-shift")).toContainText("0.0000");
