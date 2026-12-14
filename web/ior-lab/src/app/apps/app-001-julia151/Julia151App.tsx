@@ -243,7 +243,9 @@ export default function Julia151App({ app, refs }: { app: AppInfo; refs: string 
   );
 
 
-  const viewName = p.viewingAngle >= 89.5 ? "Top view (2D)" : p.viewingAngle <= 0.5 ? "Side view" : `Spatial view (3D) · ${p.viewingAngle.toFixed(0)}°`;
+  // The live camera angle (follows the mouse during a drag); the saved parameter otherwise.
+  const shownAngle = live ? live.elevation : p.viewingAngle;
+  const viewName = shownAngle >= 89.5 ? "Top view (2D)" : shownAngle <= 0.5 ? "Side view" : `Spatial view (3D) · ${shownAngle.toFixed(0)}°`;
   const modeName = { solid: "Solid", wireframe: "Wireframe", shadow: "Shadow" }[p.mode as RenderMode];
 
   const viewport = (
