@@ -1,0 +1,12 @@
+**/node_modules
+**/.next
+**/bin
+**/obj
+**/TestResults
+**/test-results
+**/playwright-report
+.git
+.vs
+.claude
+web/ior-lab/src/generated
+web/ior-lab/public/sw.js

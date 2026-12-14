@@ -1,0 +1,47 @@
+{
+  "name": "ior-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "IOR-LAB: the HD-GEN interactive scientific application suite (Next.js, PWA).",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "sync": "node scripts/sync-contracts.mjs",
+    "predev": "npm run sync",
+    "dev": "next dev",
+    "prebuild": "npm run sync",
+    "build": "next build && node scripts/postbuild.mjs",
+    "start": "node .next/standalone/server.js",
+    "typecheck": "npm run sync && tsc --noEmit",
+    "pretest": "npm run sync",
+    "test": "vitest run",
+    "test:golden": "vitest run packages/kernel/test/golden.test.ts",
+    "test:e2e": "playwright test",
+    "api:client": "openapi-typescript ../../contracts/openapi/iorlab-api.json -o src/lib/api/schema.d.ts"
+  },
+  "dependencies": {
+    "@ior/hdgen-kernel": "*",
+    "@ior/ui-kit": "*",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "katex": "^0.19.1",
+    "next": "^16.5.1",
+    "openapi-fetch": "^0.17.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/katex": "^0.16.7",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.187.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

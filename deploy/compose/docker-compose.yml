@@ -1,0 +1,30 @@
+# IOR-LAB: the website and its API as two containers (plan v0.2, section 3.5).
+#   docker compose -f deploy/compose/docker-compose.yml up --build
+#   site: http://localhost:3000   API: http://localhost:5180/health, /api/apps, /openapi/v1.json
+name: ior-lab
+
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: src/backend/IorLab.Api/Dockerfile
+    image: ior-lab-api:dev
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Cors__Origins__0: ${IORLAB_SITE_ORIGIN:-http://localhost:3000}
+    ports:
+      - "${IORLAB_API_PORT:-5180}:8080"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../..
+      dockerfile: web/ior-lab/Dockerfile
+      args:
+        NEXT_PUBLIC_IORLAB_API: ${IORLAB_API_PUBLIC_URL:-http://localhost:5180}
+    image: ior-lab-web:dev
+    ports:
+      - "${IORLAB_WEB_PORT:-3000}:3000"
+    depends_on:
+      - api
+    restart: unless-stopped
